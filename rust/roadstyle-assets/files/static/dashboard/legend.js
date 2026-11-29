@@ -32,7 +32,8 @@ export function coLegendHtml(lg){
   return h;
 }
 // the legend html of now: the live data's, else the active colour option's ("" when there is none)
-export function coLegendNow(){ return coLegendHtml(_liveLegend || (COLOR_OPTIONS[_coActive]||{}).legend); }
+// own: the page has its own colour modes (rs.colorModes), which take the place of the style's colour options: only the live legend is the map's then
+export function coLegendNow(own){ return coLegendHtml(_liveLegend || (own ? null : (COLOR_OPTIONS[_coActive]||{}).legend)); }
 // the rows that the page adds, after the legend's own (the colour box puts them after its class list too)
 export const coLegendExtra = () => _lgExtraHtml();
 export function coUpdateLegend(){
