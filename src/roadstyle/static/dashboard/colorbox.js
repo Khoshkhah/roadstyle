@@ -37,7 +37,8 @@ export function useColorBox(){
     const list = _cbOptList(), now = _cbOptActive();
     const opts = list.map((o, i) => '<button type="button" class="rs-cb-opt' + (i === now ? " on" : "") + '" role="radio" aria-checked="' + (i === now) + '" data-i="' + i +
                                     '">' + _esc(o.name) + "</button>").join("");
-    const lg = (list.length || O.live ? coLegendNow() || _cbClasses() : "") + coLegendExtra(), layers = _cbLayers();
+    // a page with its own colour modes paints the roads itself (rsColor), so the class list of the style is not the map's colours: no class list then
+    const lg = (list.length || O.live ? coLegendNow() || (_cbModes ? "" : _cbClasses()) : "") + coLegendExtra(), layers = _cbLayers();
     box.innerHTML = (list.length ? '<div class="rs-bm-h">Colour by</div><div class="rs-cb-opts" role="radiogroup">' + opts + "</div>" : "") +
       (lg ? (list.length ? "<hr>" : "") + '<div class="rs-bm-h">Legend</div><div class="rs-cb-lg">' + lg + "</div>" : "") +
       (layers ? (list.length || lg ? "<hr>" : "") + layers : "");
