@@ -161,3 +161,46 @@ def test_fields_chooses_the_columns_that_the_popup_shows_from_the_rows():
     every, only = texts
     assert "flow: 100" in every and "hidden: x" in every
     assert "flow: 100" in only and "hidden: x" not in only
+
+
+def test_page_colour_modes_take_the_road_classes_out_of_the_legend_box():
+    """A page with `rs.colorModes` paints the roads itself, so the legend box shows the page's rows and not the road classes of the style."""
+    html, errors = rs.render_dashboard(_edges(), basemap="blank", live_data=True).html, []
+    with pw.sync_playwright() as p:
+        browser = p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"])
+        page = browser.new_page(viewport={"width": 1280, "height": 800})
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.route(_URL, lambda r: r.fulfill(content_type="text/html", body=html))
+        page.goto(_URL)
+        page.wait_for_function("window.map && window.map.loaded && window.map.loaded() && !!(window.rs && rs.colorModes)", timeout=60_000)
+        rows = "() => { rs.tools.open('legend'); const t = [...document.querySelectorAll('.rs-cb-lg:not(.rs-cb-layers) .lg-row')].map(r => r.textContent.trim()); rs.tools.close('legend'); return t; }"
+        classes = page.evaluate(rows)                              # no page colour modes: the class list, as before
+        page.evaluate("rs.colorModes.set(['Traffic', 'Counted']); rs.legend.add({id: 'counted', color: '#f00', label: 'Counted street'})")
+        modes = page.evaluate(rows)
+        page.evaluate("rs.colorModes.clear()")
+        cleared = page.evaluate(rows)
+        browser.close()
+    assert not errors, errors
+    assert classes and "Counted street" not in classes
+    assert modes == ["Counted street"]
+    assert cleared == classes + ["Counted street"]
+
+
+def test_page_colour_modes_also_take_the_legend_of_a_style_colour_option_out():
+    """The page's modes take the place of the style's colour options in the box, so the legend of the style's active option is not the map's."""
+    html, errors = rs.render_dashboard(_edges(), basemap="blank", color_options={"Road class": {}}).html, []
+    with pw.sync_playwright() as p:
+        browser = p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"])
+        page = browser.new_page(viewport={"width": 1280, "height": 800})
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.route(_URL, lambda r: r.fulfill(content_type="text/html", body=html))
+        page.goto(_URL)
+        page.wait_for_function("window.map && window.map.loaded && window.map.loaded() && !!(window.rs && rs.colorModes)", timeout=60_000)
+        rows = "() => { rs.tools.open('legend'); const t = [...document.querySelectorAll('.rs-cb-lg:not(.rs-cb-layers) .lg-row')].map(r => r.textContent.trim()); rs.tools.close('legend'); return t; }"
+        style = page.evaluate(rows)                                # the legend of the style's option "Road class"
+        page.evaluate("rs.colorModes.set(['Flow']); rs.legend.add({id: 'f', color: '#f00', label: 'High flow'})")
+        modes = page.evaluate(rows)
+        browser.close()
+    assert not errors, errors
+    assert style and "High flow" not in style
+    assert modes == ["High flow"]
