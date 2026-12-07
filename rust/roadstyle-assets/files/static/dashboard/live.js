@@ -1,13 +1,12 @@
-// LIVE DATA (R22): rs.setData(table, options) joins a table to the roads, by edge_id or by the row, and gives each road its colour and its
-// width factor as feature state on its row (the names of the style's metadata roadstyle:live: rs_c and rs_w), which the road layer reads.
+// LIVE DATA (R22): rs.setData(table, options) joins a table to the roads, by edge_id or by the row, and gives each road its colour as
+// feature state on its row (the name in the style's metadata roadstyle:live: rs_c), which the road layer reads.
 // The colour goes through color.js, which also has rsColor's and rsColorBase's colours for rs_c (theirs win).
 // No new style and no tile reload: a second call replaces only the values. rs.clearData() takes them away. The legend shows the data, and
 // the popup and the panel show the joined fields (core.js, _joined).
-import {map, O, RoadTable, _src, _setJoined, _emit} from "./core.js";
+import {O, RoadTable, _src, _setJoined, _emit} from "./core.js";
 import {setLiveLegend} from "./legend.js";
 import {setLiveColors} from "./color.js";
 import {naturalBreaks, setOf} from "./breaks.js";
-let _liveRows = [];                  // the rows that have a live width now
 const _hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 const _toHex = v => "#" + v.map(x => Math.round(x).toString(16).padStart(2, "0")).join("");
 // the colour at t (0..1) on a ramp of colours, linear between its stops (the engine's ramps: branca's LinearColormap, 9 stops); stepped:
@@ -44,7 +43,7 @@ export async function setData(table, opts){
     const at = _rowOf(); rows.forEach(r => { const i = at.get(String(r[key])); if(i != null) joined.set(i, r); }); }
   // the colour: a number goes in one of `classes` sets (natural breaks of this data, default 7; or the `breaks` that the page gives), each set one
   // colour of the ramp; a smooth ramp from vmin to vmax instead (`classes: 0`, or vmin / vmax given). A text: a ramp colour for each value. No value: nodata
-  const ramp = o.ramp || L.ramp, nodata = o.nodata !== undefined ? o.nodata : L.nodata, cols = new Map(), ws = new Map();
+  const ramp = o.ramp || L.ramp, nodata = o.nodata !== undefined ? o.nodata : L.nodata, cols = new Map();
   let legend = null;
   if(o.colorBy){
     const vals = [...joined.values()].map(r => r[o.colorBy]), num = vals.some(v => typeof v === "number");
@@ -67,25 +66,14 @@ export async function setData(table, opts){
       legend = {kind: "categorical", title: o.colorBy, entries: cats.map(c => [c, col[c]])}; }
     if(nodata) for(let i = 0, n = RoadTable.rows(); i < n; i++) if(!cols.has(i)) cols.set(i, nodata);
   }
-  // the width: a factor of the drawn width, from widthRange[0] at the smallest value to widthRange[1] at the largest
-  if(o.widthBy){
-    const vals = [...joined.values()].map(r => r[o.widthBy]), [lo, hi] = _range(vals), [w0, w1] = o.widthRange || [1, 3];
-    joined.forEach((r, i) => { const v = r[o.widthBy]; if(typeof v === "number" && isFinite(v))
-      ws.set(i, w0 + (hi > lo ? (v - lo) / (hi - lo) : 0.5) * (w1 - w0)); }); }
-  // a second call replaces the values: a row that has none now loses the old ones
-  _liveRows.forEach(i => { if(!ws.has(i)) map.removeFeatureState({...s, id: i}, L.width); });
-  ws.forEach((v, i) => map.setFeatureState({...s, id: i}, {[L.width]: v}));
-  _liveRows = [...ws.keys()];
   setLiveColors(cols);
   _setJoined(joined, o.fields, key);
   setLiveLegend(o.legend === false ? null : legend && {...legend, ...(o.legend || {})});
   const ms = performance.now() - t0;
-  _emit("rs:datachange", {rows: rows.length, matched: joined.size, colorBy: o.colorBy || null, widthBy: o.widthBy || null, ms});
+  _emit("rs:datachange", {rows: rows.length, matched: joined.size, colorBy: o.colorBy || null, ms});
   return {rows: rows.length, matched: joined.size, ms};
 }
 export function clearData(){
-  const L = O.live, s = _src("simple");
-  if(L && s) _liveRows.forEach(i => map.removeFeatureState({...s, id: i}, L.width));
-  _liveRows = []; setLiveColors(null); _setJoined(null); setLiveLegend(null);
-  _emit("rs:datachange", {rows: 0, matched: 0, colorBy: null, widthBy: null});
+  setLiveColors(null); _setJoined(null); setLiveLegend(null);
+  _emit("rs:datachange", {rows: 0, matched: 0, colorBy: null});
 }

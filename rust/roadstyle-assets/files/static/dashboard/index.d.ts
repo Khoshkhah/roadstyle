@@ -339,9 +339,9 @@ export interface Dashboard {
   on(event: DashboardEvent, fn: (detail: any) => void): () => void;
   destroy(): void;
   /** Live data (R22): join a table to the roads by edge_id (key: a column, default edge_id_col) or by the row (key "row", the table's
-   *  column row), and colour (colorBy) or size (widthBy) the roads from it, with no new style. A second call replaces the values. */
+   *  column row), and colour (colorBy) the roads from it, with no new style. A second call replaces the values. */
   setData(table: Array<Record<string, unknown>> | { toArray(): unknown[] } | string, options?: {
-    key?: string; colorBy?: string; vmin?: number; vmax?: number; ramp?: string[]; widthBy?: string; widthRange?: [number, number];
+    key?: string; colorBy?: string; vmin?: number; vmax?: number; ramp?: string[];
     /** a number goes in this many sets by natural breaks (default 7; 0: a smooth ramp), or in the sets of these cut points */
     classes?: number; breaks?: number[];
     /** the columns that the popup, the tooltip and the panel show (default: every column but the key) */

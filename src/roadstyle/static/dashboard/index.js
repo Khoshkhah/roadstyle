@@ -60,7 +60,7 @@ const RS_DEFAULTS = {
   sources: null,               // role -> {source, layer} (roadstyle:sources); null: the style's metadata, else its layers
   arrows: undefined,           // "points" | "line" | "line-center" | null (roadstyle:arrows); undefined: the metadata, else the style
   bridge_profile: null,        // the complete bridge profile of the 3D decks (roadstyle:bridge_profile), or null: rsBridgeGroups lists its chains and nodes
-  live: null,                  // the live data (R22): {color: "rs_c", width: "rs_w", types, ramp, nodata}, or null (the page has none)
+  live: null,                  // the live data (R22): {color: "rs_c", types, ramp, nodata}, or null (the page has none)
   dashboard: null,             // the template's typed options (roadstyle::dashboard::Dashboard): layout, panel, toolbar, windows, phone; null: none
   basemaps: [], ontop: {}, basemap_switcher: true, hillshade: false, terrain: false, terrain_exaggeration: null, buildings_opacity: null, terrain_tunnels: "fade", scene_3d: null,
   tiles: false,                // the roads are a vector source (the template's no-roads message); simple mode comes from the style

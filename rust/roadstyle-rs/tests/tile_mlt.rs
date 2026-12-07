@@ -89,7 +89,7 @@ fn a_monaco_tile_in_mlt_has_the_features_of_the_tile_in_mvt() {
     let look = roadstyle_rs::Look::from_value(serde_json::from_slice(&read("look.json")).unwrap()).unwrap();
     let (_, tiles, _) = roadstyle_rs::tiled_from_parquet(read("monaco/roads.parquet"), &look, Some(read("monaco/features.parquet")), None, "rs://", &[]).unwrap();
     let (mut checked, mut layers, mut mixed) = (0, std::collections::BTreeSet::new(), std::collections::BTreeSet::new());
-    for (z, x0, y0) in [(12u32, 2132u32, 1493u32), (14, 8528, 5973), (15, 17057, 11947)] {
+    for (z, x0, y0) in [(12u32, 2132u32, 1493u32), (13, 4264, 2986), (14, 8528, 5973), (15, 17057, 11947)] {
         for (x, y) in (0..2).flat_map(|dx| (0..2).map(move |dy| (x0 + dx, y0 + dy))) {
             let mvt = tiles.tile(z, x, y);
             let mlt = tiles.tile_in(roadstyle_rs::tiles::TileFormat::Mlt, z, x, y).unwrap();

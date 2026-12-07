@@ -99,48 +99,48 @@
     }
    },
    "z13": {
-    "view_bytes": 179887,
-    "view_features": 6167,
-    "max_tile_bytes": 99449,
-    "max_tile_features": 3405,
-    "mlt_view_bytes": 62922,
-    "mlt_max_tile_bytes": 34942,
+    "view_bytes": 146139,
+    "view_features": 4978,
+    "max_tile_bytes": 90755,
+    "max_tile_features": 3096,
+    "mlt_view_bytes": 51916,
+    "mlt_max_tile_bytes": 31999,
     "layers": {
      "simple": {
-      "features": 3405,
-      "bytes": 99449,
+      "features": 3096,
+      "bytes": 90755,
       "values": 38,
       "keys": 11,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 3164,
-      "tiny": 286,
-      "property_bytes": 31918
+      "short_segments": 2914,
+      "tiny": 165,
+      "property_bytes": 28875
      }
     }
    },
    "z14": {
-    "view_bytes": 267074,
-    "view_features": 8285,
-    "max_tile_bytes": 162039,
-    "max_tile_features": 4972,
-    "mlt_view_bytes": 114249,
-    "mlt_max_tile_bytes": 69868,
+    "view_bytes": 245226,
+    "view_features": 7530,
+    "max_tile_bytes": 157553,
+    "max_tile_features": 4816,
+    "mlt_view_bytes": 106589,
+    "mlt_max_tile_bytes": 68514,
     "layers": {
      "simple": {
-      "features": 4106,
-      "bytes": 122820,
+      "features": 3950,
+      "bytes": 118334,
       "values": 41,
       "keys": 13,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 2338,
-      "tiny": 140,
-      "property_bytes": 38355
+      "short_segments": 2261,
+      "tiny": 118,
+      "property_bytes": 36755
      },
      "slots": {
       "features": 866,
@@ -158,25 +158,25 @@
     }
    },
    "z15": {
-    "view_bytes": 735427,
-    "view_features": 24040,
-    "max_tile_bytes": 237408,
-    "max_tile_features": 7720,
-    "mlt_view_bytes": 289393,
-    "mlt_max_tile_bytes": 94306,
+    "view_bytes": 625423,
+    "view_features": 20236,
+    "max_tile_bytes": 202199,
+    "max_tile_features": 6475,
+    "mlt_view_bytes": 251626,
+    "mlt_max_tile_bytes": 82493,
     "layers": {
      "simple": {
-      "features": 6925,
-      "bytes": 200750,
-      "values": 48,
+      "features": 5681,
+      "bytes": 165541,
+      "values": 47,
       "keys": 13,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 960,
-      "tiny": 271,
-      "property_bytes": 63634
+      "short_segments": 756,
+      "tiny": 200,
+      "property_bytes": 52473
      },
      "slots": {
       "features": 795,
@@ -195,20 +195,20 @@
    },
    "style": {
     "layers": 5,
-    "expressions_total": 45714,
+    "expressions_total": 42613,
     "expressions": {
      "roads-simple-dash": {
       "filter": 722,
-      "paint.line-color": 2279,
-      "paint.line-width": 12864,
-      "paint.line-offset": 4143,
+      "paint.line-color": 2271,
+      "paint.line-width": 11646,
+      "paint.line-offset": 3720,
       "paint.line-opacity": 296
      },
      "roads-simple": {
       "filter": 728,
       "paint.line-color": 2239,
-      "paint.line-width": 12864,
-      "paint.line-offset": 4143,
+      "paint.line-width": 11646,
+      "paint.line-offset": 3720,
       "paint.line-opacity": 296
      },
      "roads-arrows": {
@@ -228,140 +228,140 @@
     58.36462
    ],
    "z9": {
-    "view_bytes": 77023,
-    "view_features": 2907,
-    "max_tile_bytes": 44607,
-    "max_tile_features": 1673,
-    "mlt_view_bytes": 20223,
-    "mlt_max_tile_bytes": 11203,
+    "view_bytes": 50346,
+    "view_features": 1886,
+    "max_tile_bytes": 25562,
+    "max_tile_features": 946,
+    "mlt_view_bytes": 13727,
+    "mlt_max_tile_bytes": 6996,
     "layers": {
      "simple": {
-      "features": 1673,
-      "bytes": 44607,
+      "features": 946,
+      "bytes": 25562,
       "values": 18,
       "keys": 11,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 1321,
-      "tiny": 1279,
-      "property_bytes": 15039
+      "short_segments": 680,
+      "tiny": 650,
+      "property_bytes": 8744
      }
     }
    },
    "z10": {
-    "view_bytes": 88568,
-    "view_features": 3302,
-    "max_tile_bytes": 46603,
-    "max_tile_features": 1748,
-    "mlt_view_bytes": 24360,
-    "mlt_max_tile_bytes": 12971,
+    "view_bytes": 65239,
+    "view_features": 2424,
+    "max_tile_bytes": 36665,
+    "max_tile_features": 1373,
+    "mlt_view_bytes": 17674,
+    "mlt_max_tile_bytes": 9807,
     "layers": {
      "simple": {
-      "features": 1748,
-      "bytes": 46603,
-      "values": 18,
+      "features": 1373,
+      "bytes": 36665,
+      "values": 14,
       "keys": 11,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 844,
-      "tiny": 706,
-      "property_bytes": 15643
+      "short_segments": 466,
+      "tiny": 356,
+      "property_bytes": 12236
      }
     }
    },
    "z11": {
-    "view_bytes": 207780,
-    "view_features": 7631,
-    "max_tile_bytes": 83290,
-    "max_tile_features": 3070,
-    "mlt_view_bytes": 58064,
-    "mlt_max_tile_bytes": 23216,
+    "view_bytes": 160723,
+    "view_features": 5880,
+    "max_tile_bytes": 79324,
+    "max_tile_features": 2923,
+    "mlt_view_bytes": 45198,
+    "mlt_max_tile_bytes": 22110,
     "layers": {
      "simple": {
-      "features": 3070,
-      "bytes": 83290,
+      "features": 2923,
+      "bytes": 79324,
       "values": 18,
       "keys": 11,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 1249,
-      "tiny": 741,
-      "property_bytes": 27516
+      "short_segments": 1148,
+      "tiny": 304,
+      "property_bytes": 26129
      }
     }
    },
    "z12": {
-    "view_bytes": 247906,
-    "view_features": 8930,
-    "max_tile_bytes": 124616,
-    "max_tile_features": 4517,
-    "mlt_view_bytes": 72258,
-    "mlt_max_tile_bytes": 36199,
+    "view_bytes": 228839,
+    "view_features": 8231,
+    "max_tile_bytes": 122222,
+    "max_tile_features": 4428,
+    "mlt_view_bytes": 66872,
+    "mlt_max_tile_bytes": 35556,
     "layers": {
      "simple": {
-      "features": 4517,
-      "bytes": 124616,
+      "features": 4428,
+      "bytes": 122222,
       "values": 19,
       "keys": 11,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 1972,
-      "tiny": 201,
-      "property_bytes": 39944
+      "short_segments": 1962,
+      "tiny": 177,
+      "property_bytes": 39120
      }
     }
    },
    "z13": {
-    "view_bytes": 712022,
-    "view_features": 24683,
-    "max_tile_bytes": 167592,
-    "max_tile_features": 5780,
-    "mlt_view_bytes": 191962,
-    "mlt_max_tile_bytes": 45146,
+    "view_bytes": 640975,
+    "view_features": 22205,
+    "max_tile_bytes": 149352,
+    "max_tile_features": 5138,
+    "mlt_view_bytes": 173076,
+    "mlt_max_tile_bytes": 40205,
     "layers": {
      "simple": {
-      "features": 5780,
-      "bytes": 167592,
+      "features": 5138,
+      "bytes": 149352,
       "values": 22,
       "keys": 11,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 1351,
-      "tiny": 275,
-      "property_bytes": 56914
+      "short_segments": 1239,
+      "tiny": 179,
+      "property_bytes": 50929
      }
     }
    },
    "z14": {
-    "view_bytes": 704781,
-    "view_features": 22765,
-    "max_tile_bytes": 114021,
-    "max_tile_features": 3808,
-    "mlt_view_bytes": 249863,
-    "mlt_max_tile_bytes": 38707,
+    "view_bytes": 641079,
+    "view_features": 20563,
+    "max_tile_bytes": 103366,
+    "max_tile_features": 3440,
+    "mlt_view_bytes": 232381,
+    "mlt_max_tile_bytes": 35745,
     "layers": {
      "simple": {
-      "features": 3242,
-      "bytes": 92110,
+      "features": 2874,
+      "bytes": 81455,
       "values": 24,
       "keys": 13,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 165,
-      "tiny": 59,
-      "property_bytes": 30148
+      "short_segments": 161,
+      "tiny": 51,
+      "property_bytes": 26633
      },
      "slots": {
       "features": 567,
@@ -379,25 +379,25 @@
     }
    },
    "z15": {
-    "view_bytes": 521033,
-    "view_features": 16333,
-    "max_tile_bytes": 112233,
-    "max_tile_features": 3549,
-    "mlt_view_bytes": 182835,
-    "mlt_max_tile_bytes": 38256,
+    "view_bytes": 460377,
+    "view_features": 14370,
+    "max_tile_bytes": 101222,
+    "max_tile_features": 3201,
+    "mlt_view_bytes": 164613,
+    "mlt_max_tile_bytes": 35071,
     "layers": {
      "simple": {
-      "features": 3212,
-      "bytes": 97984,
+      "features": 2865,
+      "bytes": 86973,
       "values": 21,
       "keys": 13,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 455,
-      "tiny": 293,
-      "property_bytes": 34346
+      "short_segments": 389,
+      "tiny": 251,
+      "property_bytes": 30311
      },
      "slots": {
       "features": 337,
@@ -416,20 +416,20 @@
    },
    "style": {
     "layers": 5,
-    "expressions_total": 45714,
+    "expressions_total": 42613,
     "expressions": {
      "roads-simple-dash": {
       "filter": 722,
-      "paint.line-color": 2279,
-      "paint.line-width": 12864,
-      "paint.line-offset": 4143,
+      "paint.line-color": 2271,
+      "paint.line-width": 11646,
+      "paint.line-offset": 3720,
       "paint.line-opacity": 296
      },
      "roads-simple": {
       "filter": 728,
       "paint.line-color": 2239,
-      "paint.line-width": 12864,
-      "paint.line-offset": 4143,
+      "paint.line-width": 11646,
+      "paint.line-offset": 3720,
       "paint.line-opacity": 296
      },
      "roads-arrows": {
@@ -541,48 +541,48 @@
     }
    },
    "z13": {
-    "view_bytes": 179887,
-    "view_features": 6167,
-    "max_tile_bytes": 99449,
-    "max_tile_features": 3405,
-    "mlt_view_bytes": 62922,
-    "mlt_max_tile_bytes": 34942,
+    "view_bytes": 146139,
+    "view_features": 4978,
+    "max_tile_bytes": 90755,
+    "max_tile_features": 3096,
+    "mlt_view_bytes": 51916,
+    "mlt_max_tile_bytes": 31999,
     "layers": {
      "simple": {
-      "features": 3405,
-      "bytes": 99449,
+      "features": 3096,
+      "bytes": 90755,
       "values": 38,
       "keys": 11,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 3164,
-      "tiny": 286,
-      "property_bytes": 31918
+      "short_segments": 2914,
+      "tiny": 165,
+      "property_bytes": 28875
      }
     }
    },
    "z14": {
-    "view_bytes": 266340,
-    "view_features": 8285,
-    "max_tile_bytes": 161508,
-    "max_tile_features": 4972,
-    "mlt_view_bytes": 113722,
-    "mlt_max_tile_bytes": 69506,
+    "view_bytes": 244491,
+    "view_features": 7530,
+    "max_tile_bytes": 157022,
+    "max_tile_features": 4816,
+    "mlt_view_bytes": 106063,
+    "mlt_max_tile_bytes": 68152,
     "layers": {
      "simple": {
-      "features": 4106,
-      "bytes": 122820,
+      "features": 3950,
+      "bytes": 118334,
       "values": 41,
       "keys": 13,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 2338,
-      "tiny": 140,
-      "property_bytes": 38355
+      "short_segments": 2261,
+      "tiny": 118,
+      "property_bytes": 36755
      },
      "slots": {
       "features": 866,
@@ -600,25 +600,25 @@
     }
    },
    "z15": {
-    "view_bytes": 734542,
-    "view_features": 24040,
-    "max_tile_bytes": 237044,
-    "max_tile_features": 7720,
-    "mlt_view_bytes": 288737,
-    "mlt_max_tile_bytes": 94056,
+    "view_bytes": 624538,
+    "view_features": 20236,
+    "max_tile_bytes": 201836,
+    "max_tile_features": 6475,
+    "mlt_view_bytes": 250970,
+    "mlt_max_tile_bytes": 82243,
     "layers": {
      "simple": {
-      "features": 6925,
-      "bytes": 200750,
-      "values": 48,
+      "features": 5681,
+      "bytes": 165541,
+      "values": 47,
       "keys": 13,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 960,
-      "tiny": 271,
-      "property_bytes": 63634
+      "short_segments": 756,
+      "tiny": 200,
+      "property_bytes": 52473
      },
      "slots": {
       "features": 795,
@@ -637,20 +637,20 @@
    },
    "style": {
     "layers": 5,
-    "expressions_total": 45558,
+    "expressions_total": 42457,
     "expressions": {
      "roads-simple-dash": {
       "filter": 722,
-      "paint.line-color": 2279,
-      "paint.line-width": 12864,
-      "paint.line-offset": 4143,
+      "paint.line-color": 2271,
+      "paint.line-width": 11646,
+      "paint.line-offset": 3720,
       "paint.line-opacity": 296
      },
      "roads-simple": {
       "filter": 728,
       "paint.line-color": 2239,
-      "paint.line-width": 12864,
-      "paint.line-offset": 4143,
+      "paint.line-width": 11646,
+      "paint.line-offset": 3720,
       "paint.line-opacity": 296
      },
      "roads-arrows": {
@@ -670,140 +670,140 @@
     58.36462
    ],
    "z9": {
-    "view_bytes": 77023,
-    "view_features": 2907,
-    "max_tile_bytes": 44607,
-    "max_tile_features": 1673,
-    "mlt_view_bytes": 20223,
-    "mlt_max_tile_bytes": 11203,
+    "view_bytes": 50346,
+    "view_features": 1886,
+    "max_tile_bytes": 25562,
+    "max_tile_features": 946,
+    "mlt_view_bytes": 13727,
+    "mlt_max_tile_bytes": 6996,
     "layers": {
      "simple": {
-      "features": 1673,
-      "bytes": 44607,
+      "features": 946,
+      "bytes": 25562,
       "values": 18,
       "keys": 11,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 1321,
-      "tiny": 1279,
-      "property_bytes": 15039
+      "short_segments": 680,
+      "tiny": 650,
+      "property_bytes": 8744
      }
     }
    },
    "z10": {
-    "view_bytes": 88568,
-    "view_features": 3302,
-    "max_tile_bytes": 46603,
-    "max_tile_features": 1748,
-    "mlt_view_bytes": 24360,
-    "mlt_max_tile_bytes": 12971,
+    "view_bytes": 65239,
+    "view_features": 2424,
+    "max_tile_bytes": 36665,
+    "max_tile_features": 1373,
+    "mlt_view_bytes": 17674,
+    "mlt_max_tile_bytes": 9807,
     "layers": {
      "simple": {
-      "features": 1748,
-      "bytes": 46603,
-      "values": 18,
+      "features": 1373,
+      "bytes": 36665,
+      "values": 14,
       "keys": 11,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 844,
-      "tiny": 706,
-      "property_bytes": 15643
+      "short_segments": 466,
+      "tiny": 356,
+      "property_bytes": 12236
      }
     }
    },
    "z11": {
-    "view_bytes": 207780,
-    "view_features": 7631,
-    "max_tile_bytes": 83290,
-    "max_tile_features": 3070,
-    "mlt_view_bytes": 58064,
-    "mlt_max_tile_bytes": 23216,
+    "view_bytes": 160723,
+    "view_features": 5880,
+    "max_tile_bytes": 79324,
+    "max_tile_features": 2923,
+    "mlt_view_bytes": 45198,
+    "mlt_max_tile_bytes": 22110,
     "layers": {
      "simple": {
-      "features": 3070,
-      "bytes": 83290,
+      "features": 2923,
+      "bytes": 79324,
       "values": 18,
       "keys": 11,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 1249,
-      "tiny": 741,
-      "property_bytes": 27516
+      "short_segments": 1148,
+      "tiny": 304,
+      "property_bytes": 26129
      }
     }
    },
    "z12": {
-    "view_bytes": 247906,
-    "view_features": 8930,
-    "max_tile_bytes": 124616,
-    "max_tile_features": 4517,
-    "mlt_view_bytes": 72258,
-    "mlt_max_tile_bytes": 36199,
+    "view_bytes": 228839,
+    "view_features": 8231,
+    "max_tile_bytes": 122222,
+    "max_tile_features": 4428,
+    "mlt_view_bytes": 66872,
+    "mlt_max_tile_bytes": 35556,
     "layers": {
      "simple": {
-      "features": 4517,
-      "bytes": 124616,
+      "features": 4428,
+      "bytes": 122222,
       "values": 19,
       "keys": 11,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 1972,
-      "tiny": 201,
-      "property_bytes": 39944
+      "short_segments": 1962,
+      "tiny": 177,
+      "property_bytes": 39120
      }
     }
    },
    "z13": {
-    "view_bytes": 712022,
-    "view_features": 24683,
-    "max_tile_bytes": 167592,
-    "max_tile_features": 5780,
-    "mlt_view_bytes": 191962,
-    "mlt_max_tile_bytes": 45146,
+    "view_bytes": 640975,
+    "view_features": 22205,
+    "max_tile_bytes": 149352,
+    "max_tile_features": 5138,
+    "mlt_view_bytes": 173076,
+    "mlt_max_tile_bytes": 40205,
     "layers": {
      "simple": {
-      "features": 5780,
-      "bytes": 167592,
+      "features": 5138,
+      "bytes": 149352,
       "values": 22,
       "keys": 11,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 1351,
-      "tiny": 275,
-      "property_bytes": 56914
+      "short_segments": 1239,
+      "tiny": 179,
+      "property_bytes": 50929
      }
     }
    },
    "z14": {
-    "view_bytes": 703845,
-    "view_features": 22765,
-    "max_tile_bytes": 113840,
-    "max_tile_features": 3808,
-    "mlt_view_bytes": 249008,
-    "mlt_max_tile_bytes": 38549,
+    "view_bytes": 640143,
+    "view_features": 20563,
+    "max_tile_bytes": 103185,
+    "max_tile_features": 3440,
+    "mlt_view_bytes": 231526,
+    "mlt_max_tile_bytes": 35587,
     "layers": {
      "simple": {
-      "features": 3242,
-      "bytes": 92110,
+      "features": 2874,
+      "bytes": 81455,
       "values": 24,
       "keys": 13,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 165,
-      "tiny": 59,
-      "property_bytes": 30148
+      "short_segments": 161,
+      "tiny": 51,
+      "property_bytes": 26633
      },
      "slots": {
       "features": 567,
@@ -821,25 +821,25 @@
     }
    },
    "z15": {
-    "view_bytes": 520790,
-    "view_features": 16333,
-    "max_tile_bytes": 112129,
-    "max_tile_features": 3549,
-    "mlt_view_bytes": 182543,
-    "mlt_max_tile_bytes": 38178,
+    "view_bytes": 460135,
+    "view_features": 14370,
+    "max_tile_bytes": 101118,
+    "max_tile_features": 3201,
+    "mlt_view_bytes": 164320,
+    "mlt_max_tile_bytes": 34994,
     "layers": {
      "simple": {
-      "features": 3212,
-      "bytes": 97984,
+      "features": 2865,
+      "bytes": 86973,
       "values": 21,
       "keys": 13,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 455,
-      "tiny": 293,
-      "property_bytes": 34346
+      "short_segments": 389,
+      "tiny": 251,
+      "property_bytes": 30311
      },
      "slots": {
       "features": 337,
@@ -858,20 +858,20 @@
    },
    "style": {
     "layers": 5,
-    "expressions_total": 45558,
+    "expressions_total": 42457,
     "expressions": {
      "roads-simple-dash": {
       "filter": 722,
-      "paint.line-color": 2279,
-      "paint.line-width": 12864,
-      "paint.line-offset": 4143,
+      "paint.line-color": 2271,
+      "paint.line-width": 11646,
+      "paint.line-offset": 3720,
       "paint.line-opacity": 296
      },
      "roads-simple": {
       "filter": 728,
       "paint.line-color": 2239,
-      "paint.line-width": 12864,
-      "paint.line-offset": 4143,
+      "paint.line-width": 11646,
+      "paint.line-offset": 3720,
       "paint.line-opacity": 296
      },
      "roads-arrows": {
@@ -1464,29 +1464,29 @@
     }
    },
    "z13": {
-    "view_bytes": 203887,
-    "view_features": 6749,
-    "max_tile_bytes": 112656,
-    "max_tile_features": 3716,
-    "mlt_view_bytes": 80500,
-    "mlt_max_tile_bytes": 43770,
+    "view_bytes": 169331,
+    "view_features": 5543,
+    "max_tile_bytes": 103722,
+    "max_tile_features": 3400,
+    "mlt_view_bytes": 68782,
+    "mlt_max_tile_bytes": 41448,
     "layers": {
      "ov0": {
       "features": 164,
-      "bytes": 7924,
+      "bytes": 7888,
       "values": 27,
       "keys": 2,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 27,
       "string_bytes": 257,
-      "short_segments": 742,
+      "short_segments": 738,
       "tiny": 17,
       "property_bytes": 653
      },
      "ov1": {
       "features": 2,
-      "bytes": 370,
+      "bytes": 366,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
@@ -1589,44 +1589,44 @@
       "property_bytes": 47
      },
      "ov8": {
-      "features": 11,
-      "bytes": 331,
+      "features": 9,
+      "bytes": 251,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 2,
+      "short_segments": 1,
       "tiny": 1,
-      "property_bytes": 23
+      "property_bytes": 17
      },
      "simple": {
-      "features": 3405,
-      "bytes": 99449,
+      "features": 3096,
+      "bytes": 90755,
       "values": 38,
       "keys": 11,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 3164,
-      "tiny": 286,
-      "property_bytes": 31918
+      "short_segments": 2914,
+      "tiny": 165,
+      "property_bytes": 28875
      }
     }
    },
    "z14": {
-    "view_bytes": 235011,
-    "view_features": 7568,
-    "max_tile_bytes": 137388,
-    "max_tile_features": 4413,
-    "mlt_view_bytes": 96017,
-    "mlt_max_tile_bytes": 55654,
+    "view_bytes": 212603,
+    "view_features": 6808,
+    "max_tile_bytes": 132785,
+    "max_tile_features": 4255,
+    "mlt_view_bytes": 87813,
+    "mlt_max_tile_bytes": 54200,
     "layers": {
      "ov0": {
       "features": 164,
-      "bytes": 8797,
+      "bytes": 8737,
       "values": 27,
       "keys": 2,
       "keys_unread": 1,
@@ -1639,7 +1639,7 @@
      },
      "ov1": {
       "features": 2,
-      "bytes": 421,
+      "bytes": 404,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
@@ -1742,8 +1742,8 @@
       "property_bytes": 47
      },
      "ov8": {
-      "features": 10,
-      "bytes": 341,
+      "features": 9,
+      "bytes": 300,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
@@ -1752,30 +1752,30 @@
       "string_bytes": 1,
       "short_segments": 2,
       "tiny": 2,
-      "property_bytes": 19
+      "property_bytes": 17
      },
      "simple": {
-      "features": 4106,
-      "bytes": 122820,
+      "features": 3950,
+      "bytes": 118334,
       "values": 41,
       "keys": 13,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 2338,
-      "tiny": 140,
-      "property_bytes": 38355
+      "short_segments": 2261,
+      "tiny": 118,
+      "property_bytes": 36755
      }
     }
    },
    "z15": {
-    "view_bytes": 791531,
-    "view_features": 25177,
-    "max_tile_bytes": 250311,
-    "max_tile_features": 8134,
-    "mlt_view_bytes": 337747,
-    "mlt_max_tile_bytes": 104166,
+    "view_bytes": 678993,
+    "view_features": 21329,
+    "max_tile_bytes": 214278,
+    "max_tile_features": 6873,
+    "mlt_view_bytes": 298318,
+    "mlt_max_tile_bytes": 91902,
     "layers": {
      "ov0": {
       "features": 86,
@@ -1909,7 +1909,7 @@
      },
      "ov3": {
       "features": 5,
-      "bytes": 114,
+      "bytes": 110,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
@@ -1960,8 +1960,8 @@
       "property_bytes": 15
      },
      "ov7": {
-      "features": 13,
-      "bytes": 361,
+      "features": 7,
+      "bytes": 201,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
@@ -1970,11 +1970,11 @@
       "string_bytes": 1,
       "short_segments": 30,
       "tiny": 2,
-      "property_bytes": 25
+      "property_bytes": 13
      },
      "ov8": {
       "features": 9,
-      "bytes": 288,
+      "bytes": 219,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
@@ -1999,23 +1999,23 @@
       "property_bytes": 39
      },
      "simple": {
-      "features": 7172,
-      "bytes": 210334,
-      "values": 48,
+      "features": 5915,
+      "bytes": 174400,
+      "values": 47,
       "keys": 13,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 1575,
-      "tiny": 518,
-      "property_bytes": 66296
+      "short_segments": 1303,
+      "tiny": 435,
+      "property_bytes": 54952
      }
     }
    },
    "style": {
     "layers": 39,
-    "expressions_total": 51901,
+    "expressions_total": 47293,
     "expressions": {
      "ov0-fill": {
       "paint.fill-color": 1222
@@ -2028,29 +2028,29 @@
      },
      "roads-simple-dash": {
       "filter": 722,
-      "paint.line-color": 2279,
-      "paint.line-width": 12864,
-      "paint.line-offset": 4143,
+      "paint.line-color": 2271,
+      "paint.line-width": 11646,
+      "paint.line-offset": 3720,
       "paint.line-opacity": 296
      },
      "roads-simple": {
       "filter": 728,
-      "paint.line-color": 2279,
-      "paint.line-width": 12864,
-      "paint.line-offset": 4143,
+      "paint.line-color": 2271,
+      "paint.line-width": 11646,
+      "paint.line-offset": 3720,
       "paint.line-opacity": 296
      },
      "ov13-circle-lv-1-o0": {
-      "paint.circle-color": 473
+      "paint.circle-color": 356
      },
      "ov12-circle-lv0-o0": {
-      "paint.circle-color": 473
+      "paint.circle-color": 356
      },
      "ov13-circle-lv0-o0": {
-      "paint.circle-color": 473
+      "paint.circle-color": 356
      },
      "ov13-circle-lv1-o0": {
-      "paint.circle-color": 473
+      "paint.circle-color": 356
      }
     }
    }
@@ -2061,16 +2061,16 @@
     58.36462
    ],
    "z9": {
-    "view_bytes": 173343,
-    "view_features": 6272,
-    "max_tile_bytes": 91577,
-    "max_tile_features": 3337,
-    "mlt_view_bytes": 72308,
-    "mlt_max_tile_bytes": 36498,
+    "view_bytes": 143252,
+    "view_features": 5085,
+    "max_tile_bytes": 72237,
+    "max_tile_features": 2599,
+    "mlt_view_bytes": 64409,
+    "mlt_max_tile_bytes": 33263,
     "layers": {
      "ov0": {
       "features": 1402,
-      "bytes": 41195,
+      "bytes": 41189,
       "values": 42,
       "keys": 2,
       "keys_unread": 1,
@@ -2083,7 +2083,7 @@
      },
      "ov1": {
       "features": 58,
-      "bytes": 1662,
+      "bytes": 1653,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
@@ -2095,17 +2095,17 @@
       "property_bytes": 115
      },
      "ov2": {
-      "features": 170,
-      "bytes": 3672,
+      "features": 110,
+      "bytes": 2515,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 264,
-      "tiny": 72,
-      "property_bytes": 339
+      "short_segments": 199,
+      "tiny": 30,
+      "property_bytes": 219
      },
      "ov3": {
       "features": 37,
@@ -2134,20 +2134,20 @@
       "property_bytes": 3
      },
      "ov6": {
-      "features": 109,
-      "bytes": 2320,
+      "features": 89,
+      "bytes": 1868,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 215,
-      "tiny": 59,
-      "property_bytes": 217
+      "short_segments": 153,
+      "tiny": 44,
+      "property_bytes": 178
      },
      "ov7": {
-      "features": 114,
+      "features": 110,
       "bytes": 2173,
       "values": 1,
       "keys": 1,
@@ -2155,36 +2155,36 @@
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 68,
-      "tiny": 48,
-      "property_bytes": 227
+      "short_segments": 58,
+      "tiny": 30,
+      "property_bytes": 219
      },
      "simple": {
-      "features": 1673,
-      "bytes": 44607,
+      "features": 946,
+      "bytes": 25562,
       "values": 18,
       "keys": 11,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 1321,
-      "tiny": 1279,
-      "property_bytes": 15039
+      "short_segments": 680,
+      "tiny": 650,
+      "property_bytes": 8744
      }
     }
    },
    "z10": {
-    "view_bytes": 214734,
-    "view_features": 7380,
-    "max_tile_bytes": 106431,
-    "max_tile_features": 3697,
-    "mlt_view_bytes": 95756,
-    "mlt_max_tile_bytes": 49215,
+    "view_bytes": 189782,
+    "view_features": 6437,
+    "max_tile_bytes": 96849,
+    "max_tile_features": 3246,
+    "mlt_view_bytes": 90073,
+    "mlt_max_tile_bytes": 46015,
     "layers": {
      "ov0": {
       "features": 1829,
-      "bytes": 57245,
+      "bytes": 57215,
       "values": 44,
       "keys": 2,
       "keys_unread": 1,
@@ -2197,14 +2197,14 @@
      },
      "ov1": {
       "features": 84,
-      "bytes": 2620,
+      "bytes": 2596,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 373,
+      "short_segments": 367,
       "tiny": 47,
       "property_bytes": 168
      },
@@ -2222,17 +2222,17 @@
       "property_bytes": 5
      },
      "ov2": {
-      "features": 138,
-      "bytes": 3282,
+      "features": 135,
+      "bytes": 3218,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 254,
-      "tiny": 35,
-      "property_bytes": 276
+      "short_segments": 250,
+      "tiny": 33,
+      "property_bytes": 270
      },
      "ov3": {
       "features": 60,
@@ -2261,17 +2261,17 @@
       "property_bytes": 3
      },
      "ov6": {
-      "features": 120,
-      "bytes": 2609,
+      "features": 102,
+      "bytes": 2196,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 222,
-      "tiny": 47,
-      "property_bytes": 239
+      "short_segments": 186,
+      "tiny": 34,
+      "property_bytes": 204
      },
      "ov7": {
       "features": 124,
@@ -2287,51 +2287,51 @@
       "property_bytes": 247
      },
      "simple": {
-      "features": 1748,
-      "bytes": 46603,
-      "values": 18,
+      "features": 1373,
+      "bytes": 36665,
+      "values": 14,
       "keys": 11,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 844,
-      "tiny": 706,
-      "property_bytes": 15643
+      "short_segments": 466,
+      "tiny": 356,
+      "property_bytes": 12236
      }
     }
    },
    "z11": {
-    "view_bytes": 371051,
-    "view_features": 12458,
-    "max_tile_bytes": 148382,
-    "max_tile_features": 4982,
-    "mlt_view_bytes": 159251,
-    "mlt_max_tile_bytes": 64041,
+    "view_bytes": 321722,
+    "view_features": 10659,
+    "max_tile_bytes": 143639,
+    "max_tile_features": 4822,
+    "mlt_view_bytes": 144676,
+    "mlt_max_tile_bytes": 62081,
     "layers": {
      "ov0": {
       "features": 1953,
-      "bytes": 67290,
+      "bytes": 67089,
       "values": 43,
       "keys": 2,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 43,
       "string_bytes": 444,
-      "short_segments": 8276,
+      "short_segments": 8236,
       "tiny": 415,
       "property_bytes": 7810
      },
      "ov1": {
       "features": 48,
-      "bytes": 1852,
+      "bytes": 1835,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 274,
+      "short_segments": 273,
       "tiny": 13,
       "property_bytes": 96
      },
@@ -2349,17 +2349,17 @@
       "property_bytes": 7
      },
      "ov2": {
-      "features": 148,
-      "bytes": 3500,
+      "features": 139,
+      "bytes": 3272,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 239,
-      "tiny": 43,
-      "property_bytes": 296
+      "short_segments": 201,
+      "tiny": 38,
+      "property_bytes": 278
      },
      "ov3": {
       "features": 88,
@@ -2388,21 +2388,21 @@
       "property_bytes": 3
      },
      "ov6": {
-      "features": 105,
-      "bytes": 2267,
+      "features": 95,
+      "bytes": 2074,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 199,
-      "tiny": 17,
-      "property_bytes": 209
+      "short_segments": 190,
+      "tiny": 15,
+      "property_bytes": 190
      },
      "ov7": {
       "features": 127,
-      "bytes": 2800,
+      "bytes": 2799,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
@@ -2414,44 +2414,44 @@
       "property_bytes": 253
      },
      "simple": {
-      "features": 3070,
-      "bytes": 83290,
+      "features": 2923,
+      "bytes": 79324,
       "values": 18,
       "keys": 11,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 1249,
-      "tiny": 741,
-      "property_bytes": 27516
+      "short_segments": 1148,
+      "tiny": 304,
+      "property_bytes": 26129
      }
     }
    },
    "z12": {
-    "view_bytes": 434803,
-    "view_features": 13931,
-    "max_tile_bytes": 199650,
-    "max_tile_features": 6544,
-    "mlt_view_bytes": 196642,
-    "mlt_max_tile_bytes": 85274,
+    "view_bytes": 420207,
+    "view_features": 13430,
+    "max_tile_bytes": 196542,
+    "max_tile_features": 6440,
+    "mlt_view_bytes": 191658,
+    "mlt_max_tile_bytes": 84086,
     "layers": {
      "ov0": {
       "features": 2151,
-      "bytes": 81125,
+      "bytes": 80792,
       "values": 43,
       "keys": 2,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 43,
       "string_bytes": 444,
-      "short_segments": 9132,
+      "short_segments": 9096,
       "tiny": 211,
       "property_bytes": 8601
      },
      "ov1": {
       "features": 48,
-      "bytes": 2317,
+      "bytes": 2310,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
@@ -2489,17 +2489,17 @@
       "property_bytes": 7
      },
      "ov2": {
-      "features": 149,
-      "bytes": 3749,
+      "features": 142,
+      "bytes": 3541,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 183,
+      "short_segments": 156,
       "tiny": 22,
-      "property_bytes": 298
+      "property_bytes": 284
      },
      "ov3": {
       "features": 102,
@@ -2528,21 +2528,21 @@
       "property_bytes": 3
      },
      "ov6": {
-      "features": 100,
-      "bytes": 2261,
+      "features": 99,
+      "bytes": 2239,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 202,
+      "short_segments": 201,
       "tiny": 9,
-      "property_bytes": 200
+      "property_bytes": 198
      },
      "ov7": {
       "features": 130,
-      "bytes": 3095,
+      "bytes": 3093,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
@@ -2554,51 +2554,51 @@
       "property_bytes": 260
      },
      "simple": {
-      "features": 4517,
-      "bytes": 124616,
+      "features": 4428,
+      "bytes": 122222,
       "values": 19,
       "keys": 11,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 1972,
-      "tiny": 201,
-      "property_bytes": 39944
+      "short_segments": 1962,
+      "tiny": 177,
+      "property_bytes": 39120
      }
     }
    },
    "z13": {
-    "view_bytes": 910733,
-    "view_features": 29553,
-    "max_tile_bytes": 215190,
-    "max_tile_features": 7045,
-    "mlt_view_bytes": 328274,
-    "mlt_max_tile_bytes": 76457,
+    "view_bytes": 835549,
+    "view_features": 27026,
+    "max_tile_bytes": 196195,
+    "max_tile_features": 6393,
+    "mlt_view_bytes": 305897,
+    "mlt_max_tile_bytes": 70913,
     "layers": {
      "ov0": {
       "features": 1147,
-      "bytes": 51206,
+      "bytes": 50942,
       "values": 38,
       "keys": 2,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 38,
       "string_bytes": 400,
-      "short_segments": 4987,
+      "short_segments": 4977,
       "tiny": 53,
       "property_bytes": 4586
      },
      "ov1": {
       "features": 23,
-      "bytes": 1502,
+      "bytes": 1474,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 115,
+      "short_segments": 113,
       "tiny": 1,
       "property_bytes": 45
      },
@@ -2629,8 +2629,8 @@
       "property_bytes": 7
      },
      "ov2": {
-      "features": 95,
-      "bytes": 2314,
+      "features": 93,
+      "bytes": 2191,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
@@ -2639,18 +2639,18 @@
       "string_bytes": 1,
       "short_segments": 39,
       "tiny": 3,
-      "property_bytes": 190
+      "property_bytes": 186
      },
      "ov3": {
       "features": 56,
-      "bytes": 2684,
+      "bytes": 2670,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 399,
+      "short_segments": 398,
       "tiny": 3,
       "property_bytes": 111
      },
@@ -2669,76 +2669,76 @@
      },
      "ov6": {
       "features": 53,
-      "bytes": 1364,
+      "bytes": 1273,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 171,
-      "tiny": 5,
+      "short_segments": 160,
+      "tiny": 6,
       "property_bytes": 105
      },
      "ov7": {
-      "features": 120,
-      "bytes": 3280,
+      "features": 118,
+      "bytes": 3235,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 6,
+      "short_segments": 5,
       "tiny": 3,
-      "property_bytes": 239
+      "property_bytes": 235
      },
      "simple": {
-      "features": 5780,
-      "bytes": 167592,
+      "features": 5138,
+      "bytes": 149352,
       "values": 22,
       "keys": 11,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 1351,
-      "tiny": 275,
-      "property_bytes": 56914
+      "short_segments": 1239,
+      "tiny": 179,
+      "property_bytes": 50929
      }
     }
    },
    "z14": {
-    "view_bytes": 656410,
-    "view_features": 21257,
-    "max_tile_bytes": 114658,
-    "max_tile_features": 3603,
-    "mlt_view_bytes": 230144,
-    "mlt_max_tile_bytes": 46799,
+    "view_bytes": 590002,
+    "view_features": 19036,
+    "max_tile_bytes": 105283,
+    "max_tile_features": 3281,
+    "mlt_view_bytes": 210162,
+    "mlt_max_tile_bytes": 43984,
     "layers": {
      "ov0": {
       "features": 724,
-      "bytes": 30651,
+      "bytes": 30288,
       "values": 26,
       "keys": 2,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 26,
       "string_bytes": 257,
-      "short_segments": 1501,
+      "short_segments": 1490,
       "tiny": 1,
       "property_bytes": 2893
      },
      "ov1": {
       "features": 6,
-      "bytes": 370,
+      "bytes": 323,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 13,
+      "short_segments": 11,
       "tiny": 1,
       "property_bytes": 11
      },
@@ -2769,8 +2769,8 @@
       "property_bytes": 5
      },
      "ov2": {
-      "features": 9,
-      "bytes": 246,
+      "features": 8,
+      "bytes": 227,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
@@ -2779,7 +2779,7 @@
       "string_bytes": 1,
       "short_segments": 5,
       "tiny": 1,
-      "property_bytes": 17
+      "property_bytes": 15
      },
      "ov3": {
       "features": 23,
@@ -2796,7 +2796,7 @@
      },
      "ov5": {
       "features": 2,
-      "bytes": 113,
+      "bytes": 108,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
@@ -2809,20 +2809,20 @@
      },
      "ov6": {
       "features": 21,
-      "bytes": 1061,
+      "bytes": 1022,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 158,
+      "short_segments": 157,
       "tiny": 1,
-      "property_bytes": 43
+      "property_bytes": 41
      },
      "ov7": {
-      "features": 115,
-      "bytes": 3432,
+      "features": 114,
+      "bytes": 3393,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
@@ -2831,30 +2831,30 @@
       "string_bytes": 1,
       "short_segments": 1,
       "tiny": 1,
-      "property_bytes": 229
+      "property_bytes": 227
      },
      "simple": {
-      "features": 3242,
-      "bytes": 92110,
+      "features": 2874,
+      "bytes": 81455,
       "values": 24,
       "keys": 13,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 165,
-      "tiny": 59,
-      "property_bytes": 30148
+      "short_segments": 161,
+      "tiny": 51,
+      "property_bytes": 26633
      }
     }
    },
    "z15": {
-    "view_bytes": 694257,
-    "view_features": 20380,
-    "max_tile_bytes": 140116,
-    "max_tile_features": 4174,
-    "mlt_view_bytes": 320457,
-    "mlt_max_tile_bytes": 58582,
+    "view_bytes": 629695,
+    "view_features": 18315,
+    "max_tile_bytes": 128015,
+    "max_tile_features": 3795,
+    "mlt_view_bytes": 300956,
+    "mlt_max_tile_bytes": 55065,
     "layers": {
      "ov0": {
       "features": 190,
@@ -2975,7 +2975,7 @@
      },
      "ov5": {
       "features": 2,
-      "bytes": 144,
+      "bytes": 120,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
@@ -2988,7 +2988,7 @@
      },
      "ov6": {
       "features": 4,
-      "bytes": 130,
+      "bytes": 100,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
@@ -3000,17 +3000,17 @@
       "property_bytes": 7
      },
      "ov7": {
-      "features": 55,
-      "bytes": 1656,
+      "features": 54,
+      "bytes": 1518,
       "values": 1,
       "keys": 1,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 4,
+      "short_segments": 1,
       "tiny": 1,
-      "property_bytes": 113
+      "property_bytes": 107
      },
      "ov8": {
       "features": 48,
@@ -3039,23 +3039,23 @@
       "property_bytes": 80
      },
      "simple": {
-      "features": 3406,
-      "bytes": 104944,
+      "features": 3030,
+      "bytes": 92987,
       "values": 21,
       "keys": 13,
       "keys_unread": 1,
       "no_id": 1,
       "strings": 1,
       "string_bytes": 1,
-      "short_segments": 760,
-      "tiny": 487,
-      "property_bytes": 37049
+      "short_segments": 657,
+      "tiny": 417,
+      "property_bytes": 32618
      }
     }
    },
    "style": {
     "layers": 39,
-    "expressions_total": 51896,
+    "expressions_total": 47288,
     "expressions": {
      "ov0-fill": {
       "paint.fill-color": 1222
@@ -3068,29 +3068,29 @@
      },
      "roads-simple-dash": {
       "filter": 722,
-      "paint.line-color": 2279,
-      "paint.line-width": 12864,
-      "paint.line-offset": 4143,
+      "paint.line-color": 2271,
+      "paint.line-width": 11646,
+      "paint.line-offset": 3720,
       "paint.line-opacity": 296
      },
      "roads-simple": {
       "filter": 728,
-      "paint.line-color": 2279,
-      "paint.line-width": 12864,
-      "paint.line-offset": 4143,
+      "paint.line-color": 2271,
+      "paint.line-width": 11646,
+      "paint.line-offset": 3720,
       "paint.line-opacity": 296
      },
      "ov13-circle-lv-1-o0": {
-      "paint.circle-color": 473
+      "paint.circle-color": 356
      },
      "ov12-circle-lv0-o0": {
-      "paint.circle-color": 473
+      "paint.circle-color": 356
      },
      "ov13-circle-lv0-o0": {
-      "paint.circle-color": 473
+      "paint.circle-color": 356
      },
      "ov13-circle-lv1-o0": {
-      "paint.circle-color": 473
+      "paint.circle-color": 356
      }
     }
    }
@@ -6068,6 +6068,13 @@
     "tartu-full.style.expressions.roads-simple.paint.line-opacity: new, 296",
     "tartu-base.style.expressions.roads-simple-dash.paint.line-opacity: new, 296",
     "tartu-base.style.expressions.roads-simple.paint.line-opacity: new, 296"
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "why": "The live road width is removed, so the tile buffer is narrower (no 3x factor for a width that read a feature state). The narrower buffer cuts one overlay line at a tile border, and the piece left in the tile is under 1 px: 6 tiny features in ov6, not 5. Every other number went down. Kaveh agreed on 2026-12-07.",
+   "changes": [
+    "tartu-base.z13.layers.ov6.tiny: 5 -> 6"
    ]
   }
  ]

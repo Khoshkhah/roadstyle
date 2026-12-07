@@ -7,13 +7,11 @@ use crate::layers::eval::{ev, Ev};
 const LOOK: &[u8] = include_bytes!("../../../roadstyle-rs/tests/data/look.json");
 const ROWS: usize = 48;
 
-/// The width of a piece at zoom `z` (`live`: the feature state of the width): the zoom curve, with the variable of a `let` put in. Only the
-/// two stops round `z` are evaluated.
-fn width_at(e: &Value, z: f64, p: &Map<String, Value>, live: Option<f64>) -> f64 {
+/// The width of a piece at zoom `z`: the zoom curve, with the variable of a `let` put in. Only the two stops round `z` are evaluated.
+fn width_at(e: &Value, z: f64, p: &Map<String, Value>) -> f64 {
     let (row, curve) = if e[0] == "let" { (ev(&e[2], p), e[3].as_array().unwrap()) } else { (Ev::Maybe, e.as_array().unwrap()) };
-    let state = json!(["coalesce", ["feature-state", LIVE_WIDTH], 1]);
     let at_stop = |i: usize| {
-        let mut stop = swap(&curve[4 + 2 * i], &state, &json!(live.unwrap_or(1.0)));
+        let mut stop = curve[4 + 2 * i].clone();
         if let Ev::V(r) = &row {
             stop = swap(&stop, &json!(["var", ROW_VAR]), r);
         }
@@ -30,7 +28,7 @@ fn width_at(e: &Value, z: f64, p: &Map<String, Value>, live: Option<f64>) -> f64
     at_stop(lo) * (1.0 - t) + at_stop(hi) * t
 }
 
-/// The old and the new width agree for every piece kind, flag, class, zoom (11 to 21, in halves) and live width.
+/// The old and the new width agree for every piece kind, flag, class and zoom (11 to 21, in halves).
 #[test]
 fn the_table_gives_the_widths_of_the_case_form() {
     let mut look: Value = serde_json::from_slice(LOOK).unwrap();
@@ -39,36 +37,34 @@ fn the_table_gives_the_widths_of_the_case_form() {
     let table = roadstyle_model::RoadTable::new(Vec::new(), Vec::new(), roadstyle_model::table::Lines::default()).unwrap();
     let roles = roadstyle_model::Roles::resolve(&table, &[]).unwrap();
     let roads = crate::road::Roads::new(table, roles, None);
-    let (classes, live, mut checked) = (look.model.classes.clone(), json!(["coalesce", ["feature-state", LIVE_WIDTH], 1]), 0);
+    let (classes, mut checked) = (look.model.classes.clone(), 0);
     for (pairs, tunnel) in [(false, false), (true, false), (true, true)] {
         let mut cx = Ctx::new(&look, &roads, false).unwrap();
         (cx.pairs, cx.any_tunnel) = (pairs, tunnel);
         let curve = width_curve(&cx, &widths(&cx, false), false);
-        let (old, new) = (times_each_stop(&curve, &live), table_form(&curve, cx.hw, &classes, &live).expect("the page's width is a table"));
+        let new = table_form(&curve, cx.hw, &classes).expect("the page's width is a table");
         for row in 0..ROWS {
             for class in 0..=classes.len() {
                 let p = piece(row, class, cx.hw, &classes);
                 for z in (22..=42).map(|i| i as f64 / 2.0) {
-                    for live in [None, Some(2.5)] {
-                        let (a, b) = (width_at(&old, z, &p, live), width_at(&new, z, &p, live));
-                        assert!((a - b).abs() < 1e-5, "pairs {pairs} tunnel {tunnel} row {row} class {class} zoom {z} live {live:?}: {a} against {b}");
-                        checked += 1;
-                    }
+                    let (a, b) = (width_at(&curve, z, &p), width_at(&new, z, &p));
+                    assert!((a - b).abs() < 1e-5, "pairs {pairs} tunnel {tunnel} row {row} class {class} zoom {z}: {a} against {b}");
+                    checked += 1;
                 }
             }
         }
     }
-    assert!(checked > 100_000);
+    assert!(checked > 50_000);
 }
 
 #[test]
 fn a_width_that_a_feature_sets_is_not_a_table() {
-    let (classes, live) = (["primary".to_string()], json!(1));
+    let classes = ["primary".to_string()];
     let wm = Mark::WidthM.name();
     let metres = json!(["interpolate", ["linear"], ["zoom"], 12, ["case", ["has", wm], ["get", wm], 2]]);
-    assert!(table_form(&metres, "highway", &classes, &live).is_none());
+    assert!(table_form(&metres, "highway", &classes).is_none());
     let max = json!(["interpolate", ["linear"], ["zoom"], 12, ["max", 1, 2]]);
-    assert!(table_form(&max, "highway", &classes, &live).is_none(), "an operator that the evaluator does not know");
+    assert!(table_form(&max, "highway", &classes).is_none(), "an operator that the evaluator does not know");
 }
 
 /// The two directions of a twin pair are the two halves of the road at every zoom: their outer edges are the road's, they meet at the
@@ -83,8 +79,8 @@ fn the_two_halves_of_a_twin_pair_lie_side_by_side() {
     let (split_zoom, lanes, offset) = (m.offset_zoom, m.width_frac, m.offset_frac);
     for z in 10..=20 {
         let z = z as f64;
-        let road = width_at(&wide, z, &single, None);
-        let (w, o) = (width_at(&wide_pair, z, &half, None), width_at(&off, z, &half, None));
+        let road = width_at(&wide, z, &single);
+        let (w, o) = (width_at(&wide_pair, z, &half), width_at(&off, z, &half));
         if z <= split_zoom {
             assert!((o + w / 2.0 - road / 2.0).abs() < 0.01, "zoom {z}: the outer edge of a half is the road's: {o} + {w} / 2 against {road} / 2");
             assert!((w / 2.0 - o - m.overlap_px / 2.0).abs() < 0.01, "zoom {z}: the halves overlap by overlap_px: {o}, {w}");
@@ -95,6 +91,6 @@ fn the_two_halves_of_a_twin_pair_lie_side_by_side() {
         }
         // a twin pair's casing and a road with no pair are as they were
         let casing = piece(5, class, hw, &classes);
-        assert_eq!(width_at(&m.width_expr(hw, true, 1.0, true), z, &casing, None), width_at(&m.width_expr(hw, true, 1.0, false), z, &casing, None));
+        assert_eq!(width_at(&m.width_expr(hw, true, 1.0, true), z, &casing), width_at(&m.width_expr(hw, true, 1.0, false), z, &casing));
     }
 }

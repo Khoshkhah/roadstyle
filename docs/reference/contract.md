@@ -20,7 +20,7 @@ The export's style (`export_style`, `export_inline`: `state` baked) has `roadsty
 | `roadstyle:controls` | the options of `rsDashboard` that come from the style (the next table), and `dashes`: the sorted dash patterns of the road layer's features, for the page's simple-mode script (not an option) |
 | `roadstyle:interaction` | `{popup, tooltip, hover_delay_ms}`: the road popup's fields, the hover tooltip, the hover delay |
 | `roadstyle:color_options` | `[{name, prop, legend}]`: the colour options and their legends |
-| `roadstyle:live` | with `live_data=True` only: `{color, width, types, ramp, nodata}`: the feature states that the road layer reads on the road's row (`rs_c` a colour, `rs_w` a width factor), the default ramp (9 colours of `cmap`) and the no-data colour; a page gives it to the dashboard as the option `live` (null without `live_data`) |
+| `roadstyle:live` | with `live_data=True` only: `{color, types, ramp, nodata}`: the feature state that the road layer reads on the road's row (`rs_c`, a colour), the default ramp (9 colours of `cmap`) and the no-data colour; a page gives it to the dashboard as the option `live` (null without `live_data`) |
 | `roadstyle:images` | the style's images: the road arrow `rs-oneway` (`{url, sdf, pixelRatio}`) and a base map's patterns and icons (data URLs). The dashboard adds each one that the map does not have yet and never replaces the host's of the same name (`core.js`, `_useImages`); a page gives them as the option `images` (but `rs-oneway`, which `arrows.js` draws from `arrow_icon`). A host that renames the image names in the layers (a prefix) adds its own |
 | `roadstyle:planner`, `roadstyle:planner_skipped` | the route planner's graphs, or the number of roads past its limit |
 | `roadstyle:bridge_profile` | 3D bridges only: the complete bridge profile that the page was made from (the one that was given, or the one that today's rule wrote): the groups, their nodes with a height each, and their chains ([The bridge profile](../guides/bridge-profile.md), [its format](formats.md#the-bridge-profile)). `rs.bridge_profile(edges)` reads it. A page gives it to the dashboard as the option `bridge_profile` (null without 3D bridges); `rsBridgeGroups()` and the Height box read it |
@@ -164,7 +164,7 @@ not global state: the dashboard sets them on each road with `setFeatureState`.
 | Name | Type | Read by | Set by |
 |---|---|---|---|
 | `select`, `hover` | bool | the glow of a selected or hovered road | a click, the pointer, `rsSelect`, `rsHighlight(ids)` |
-| `rs_c`, `rs_w` | colour, number | the road's colour and width factor (`roadstyle:live`) | `rsColor`, `rsColorBase`, `rs.setData` |
+| `rs_c` | colour | the road's colour (`roadstyle:live`) | `rsColor`, `rsColorBase`, `rs.setData` |
 | `rs_c` on an overlay's feature | colour | the colour of the overlay's feature (its source and source layer, not the road's) | `rsColor(ids, color, overlay)` |
 | `rs_hl`, `rs_hlo` | colour, number | the colour and the opacity of a highlight set. It is over the select and hover glow. No `rs_hlo`: the look's `selection.opacity` | `rsHighlight(ids, {set, color, opacity})` |
 

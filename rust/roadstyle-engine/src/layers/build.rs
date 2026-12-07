@@ -226,18 +226,18 @@ fn width_curve_of(cx: &Ctx, w: &Widths, items: bool, outline: bool) -> Value {
 }
 
 /// The width of the road layer: `width_curve` as one lookup of a row table (width_table.rs), else (a width that a feature's own value sets:
-/// metres, items) the curve with the live factor at each stop.
+/// metres, items) the curve. No width reads a feature state: MapLibre evaluates a state-dependent paint again for each road with a state
+/// (every road has its colour rs_c) in each tile that it shows, and the zoom froze up to 2 s on Vancouver (2026-12-07).
 fn line_width(cx: &Ctx, w: &Widths, items: bool) -> Value {
-    let (curve, live) = (width_curve(cx, w, items), json!(["coalesce", ["feature-state", LIVE_WIDTH], 1]));
-    width_table::table_form(&curve, cx.hw, &cx.look.model.classes, &live).unwrap_or_else(|| times_each_stop(&curve, &live))
+    let curve = width_curve(cx, w, items);
+    width_table::table_form(&curve, cx.hw, &cx.look.model.classes).unwrap_or(curve)
 }
 
 /// The road layer's paint while the fill is off (rsSetRoadFill(false), the dashboard swaps it in): a casing piece (and a tunnel's gap and dashes) is
 /// drawn as its two borders (`line-width` one border) around a gap of the fill's width (`line-gap-width`); every other piece as before, with no gap.
 /// `line-cap` butt: a round cap with a gap is a ring at each end of a piece.
 fn road_outline(cx: &Ctx, w: &Widths, items: bool) -> Value {
-    let live = json!(["coalesce", ["feature-state", LIVE_WIDTH], 1]);
-    let table = |curve: Value| width_table::table_form(&curve, cx.hw, &cx.look.model.classes, &live).unwrap_or_else(|| times_each_stop(&curve, &live));
+    let table = |curve: Value| width_table::table_form(&curve, cx.hw, &cx.look.model.classes).unwrap_or(curve);
     let gap = by_feature(&[(json!(["any", piece_kind(0), piece_kind(3), piece_kind(4)]), w.fill.clone())], &zip_stops(&w.fill, &w.fill, |_, _| json!(0)));
     let gap = if cx.pairs { cx.look.model.pair_width(cx.hw, &gap, w.metre_zoom) } else { gap };
     json!({"line-width": table(width_curve_of(cx, w, items, true)), "line-gap-width": table(gap), "line-cap": "butt"})
@@ -334,7 +334,7 @@ fn class_table(cx: &Ctx, i: usize, fallback: &Value) -> Value {
 pub(super) fn line_paint(cx: &Ctx, w: &Widths, items: &[&Props], fills: &[String]) -> (Value, Vec<String>) {
     let (m, s) = (&cx.look.model, &cx.look.sections);
     let dashes = dash_patterns(cx, items);
-    let (is_sh, factor) = (piece_kind(2), json!(["coalesce", ["feature-state", LIVE_WIDTH], 1]));
+    let is_sh = piece_kind(2);
     // while the 3D terrain is on (elevation.js), every piece of a tunnel road (casing, fill, gap, dashes: each has `__rs_tunnel`) is drawn at the factor of the state `rs_terrain_tunnel`: 1, the
     // fade, or 0 (terrain_tunnels=). A tunnel on the ground of the DEM lies on the hill above it: MapLibre has no height for a line. Only a style with tunnels has it
     let tunnel = json!(["to-boolean", ["get", Mark::Tunnel.name()]]);
@@ -347,7 +347,7 @@ pub(super) fn line_paint(cx: &Ctx, w: &Widths, items: &[&Props], fills: &[String
     }
     paint.insert("line-color".into(), line_color(cx, fills));
     paint.insert("line-width".into(), line_width(cx, w, !items.is_empty()));
-    paint.insert("line-offset".into(), times_each_stop(&w.layer_offset, &factor));
+    paint.insert("line-offset".into(), w.layer_offset.clone());
     paint.insert("line-blur".into(), json!(["interpolate", ["linear"], ["zoom"], r0v, 0, r1v, ["case", is_sh, s.bridges.shadow.blur.f(), 0]]));
     paint.insert("line-opacity".into(), json!(["interpolate", ["linear"], ["zoom"], r0v, ["case", is_sh, 0, op], r1v, op]));
     let mut paint = Value::Object(paint);

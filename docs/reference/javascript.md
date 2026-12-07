@@ -206,7 +206,7 @@ All fire on `document` as `CustomEvent`s; read the fields from `e.detail`.
 | `rs:fadechange` | `rs.fade` fades the other roads, or ends it | `ids` (rows; `null`: no fade) |
 | `rs:helpchange` | the help window opens or closes | `open`, and `title` when it opens |
 | `rs:colormode` | `rs.colorModes` picks a mode | `name`, `index` |
-| `rs:datachange` | `rs.setData`, `rs.clearData` | `rows`, `matched`, `colorBy`, `widthBy`, and `ms` from `rs.setData` |
+| `rs:datachange` | `rs.setData`, `rs.clearData` | `rows`, `matched`, `colorBy` and `ms` from `rs.setData` |
 | `rs:vehicleload` | `rs.vehicles.load` | the run's report |
 | `rs:vehicletime` | the vehicles' clock, at most 4 times a second | `t` (seconds of the run) |
 | `rs:toolchange` | a tool opens, closes or is pressed | `id`, `state` (`open`, `close`, `press`, `disable` or `enable`) |
@@ -317,8 +317,8 @@ object that `rsDashboard` returns. `roadTable()` gives the table without the roa
 `linesOf: rows => JSON.parse(new TextDecoder().decode(sources.roadLines(rows)))` (or a function that returns a Promise of the
 lines, for an engine in a worker), and Street View and Google 3D get a road's line when they need it. `roadTable(fields, true)`
 gives the lines in the table. A `LiveMap` has `roadLines(rows)` too, and `roadEnds()` (4 numbers for each row: the line's start
-lon, lat and end lon, lat); the level editor on a host map reads the table's `endsOf()` (a Promise of them) for its end marks. Live data (a style made with `live_data=True`): `rs.setData(rows, {colorBy, widthBy})` colours
-and sizes the roads from a table with no new style, and `rs.clearData()` takes it away. The options and the files:
+lon, lat and end lon, lat); the level editor on a host map reads the table's `endsOf()` (a Promise of them) for its end marks. Live data (a style made with `live_data=True`): `rs.setData(rows, {colorBy})` colours
+the roads from a table with no new style, and `rs.clearData()` takes it away. The options and the files:
 `docs/design/dashboard_module.md` in the repository.
 
 **See also:** [Dashboards](../guides/dashboards.md) · [Every parameter](parameters.md) · [On a website or in a map app](../guides/website.md)

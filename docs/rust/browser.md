@@ -245,7 +245,7 @@ the images again and reads the controls again ([the design panel](../guides/desi
   one of your data colours. A change of anything else (a width, an opacity, a dash, a first zoom, the base-map theme, a palette name) gives
   `undefined`, and the map stays as it was.
 - **What stays.** The tile addresses (the `prefix`), the source ids, the tiles in MapLibre's cache and the feature state of the roads: the
-  colours and widths of `rs.setData`, `rsColor` and `rsColorBase` (`rs_c`, `rs_w`). Give the style to MapLibre with `{diff: true}`, so that it keeps
+  colours of `rs.setData`, `rsColor` and `rsColorBase` (`rs_c`). Give the style to MapLibre with `{diff: true}`, so that it keeps
   the sources. The images (`roadstyle:images`) and the controls are in the style's metadata, which the diff does not apply: add the images again,
   and read the controls again.
 - **Time.** Burnaby (64,221 roads): about 0.1 s natively, against about 2.3 s for a new map. A refusal takes a few milliseconds.
