@@ -2677,7 +2677,7 @@
       "strings": 1,
       "string_bytes": 1,
       "short_segments": 160,
-      "tiny": 5,
+      "tiny": 6,
       "property_bytes": 105
      },
      "ov7": {
@@ -6068,6 +6068,13 @@
     "tartu-full.style.expressions.roads-simple.paint.line-opacity: new, 296",
     "tartu-base.style.expressions.roads-simple-dash.paint.line-opacity: new, 296",
     "tartu-base.style.expressions.roads-simple.paint.line-opacity: new, 296"
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "why": "The live road width is removed, so the tile buffer is narrower (no 3x factor for a width that read a feature state). The narrower buffer cuts one overlay line at a tile border, and the piece left in the tile is under 1 px: 6 tiny features in ov6, not 5. Every other number went down. Kaveh agreed on 2026-12-07.",
+   "changes": [
+    "tartu-base.z13.layers.ov6.tiny: 5 -> 6"
    ]
   }
  ]
