@@ -148,6 +148,52 @@ def test_the_page_of_a_duckosm_file(tmp_path):
     assert out.stat().st_size > 1000
 
 
+def test_a_duckosm_page_takes_the_keywords_of_render_dashboard(tmp_path):
+    """duckosm.page with a page's own data, as render_dashboard: overlays (rs.Overlay), a panel of its own (dashboard={...}), live
+    data, a page script, colour options, a boundary, a minzoom and exclude."""
+    import shapely
+
+    import roadstyle as rs
+    from roadstyle import duckosm
+
+    db = _tiny(tmp_path / "p.duckdb")
+    pts = __import__("geopandas").GeoDataFrame({"PK": [1, 2]}, geometry=shapely.points([[18.0, 59.0], [18.001, 59.0]]), crs=4326)
+    html = duckosm.page(db, "driving", levels="tags", overlays=[rs.Overlay(pts, kind="circle", label="Walls", popup=["PK"])],
+                        dashboard={"panel": {"width_px": 400, "sections": [{"id": "own", "label": "Own", "html": "<p id='own-p'></p>"}]}},
+                        live_data=True, page_script="window.OWN_SCRIPT = 1;", color_options={"Class": {}},
+                        boundary=shapely.box(17.99, 58.99, 18.01, 59.01), minzoom={"residential": 15}).html
+    assert [o["label"] for o in _opt(html, "overlays")][-1] == "Walls"           # after the base map's layers
+    assert _opt(html, "dashboard")["panel"]["width_px"] == 400 and "own-p" in html
+    # include / exclude: the road classes, as render_edges takes them (the tiny file's roads are residential)
+    assert "residential" not in _opt(duckosm.page(db, "driving", levels="tags", exclude=["residential"]).html, "filter")["classes"]
+    assert "window.OWN_SCRIPT = 1;" in html and "roadstyle:live" in html
+    style = json.JSONDecoder().raw_decode(html, html.index("const style = ") + len("const style = "))[0]
+    assert "boundary" in {lyr["id"] for lyr in style["layers"]} and [c["name"] for c in _opt(html, "color_options")] == ["Class"] and _opt(html, "filter")["minzoom"] == {"residential": 15}
+
+
+def _opt(html, key):
+    """One option of the page's RS_OPTIONS (static/web_template.html), as a Python value."""
+    at = html.index("const RS_OPTIONS = ") + len("const RS_OPTIONS = ")
+    return json.JSONDecoder().raw_decode(html, at)[0][key]
+
+
+def test_an_own_theme_extends_a_bundled_theme(tmp_path, monkeypatch):
+    """theme="noise" reads ./themes/noise.yaml, as a palette is read; with `extends: grey` it states only what it changes."""
+    from roadstyle import duckosm
+
+    db = _tiny(tmp_path / "p.duckdb")
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "themes").mkdir()
+    (tmp_path / "themes" / "noise.yaml").write_text('extends: grey\nfeatures:\n  areas:\n    buildings: {fill: "#d6d3ce", outline: "#bdb8b0"}\n')
+    _, file, _ = duckosm.theme("noise")
+    grey = duckosm.theme("grey")[1]
+    assert file["features"]["areas"]["buildings"]["fill"] == "#d6d3ce" and file["background"] == grey["background"]
+    assert duckosm.base_map(theme="noise")["features"]["style"]["areas"]["buildings"]["outline"] == "#bdb8b0"
+    assert "rsDashboard" in duckosm.page(db, "driving", levels="tags", theme="noise").html
+    with pytest.raises(ValueError, match="'noise'"):
+        duckosm.theme("nois")
+
+
 def test_the_modes_column_names_the_modes_of_each_road():
     import pyarrow as pa
 
@@ -254,6 +300,33 @@ def test_the_buildings_3d_button_shows_and_hides_them(tmp_path):
         assert shown() == ["none"] * len(ids)
         browser.close()
 
+
+
+@needs_db
+def test_the_pages_own_3d_blocks_hide_the_base_maps_3d_buildings(tmp_path):
+    """rs.Overlay(height_col=): the page's blocks (noise-map, 2026-11-26) replace the base map's 3D buildings while they show; hidden, the base
+    map's come back."""
+    pw = pytest.importorskip("playwright.sync_api")
+    import geopandas as gpd
+    from shapely.geometry import box
+
+    import roadstyle as rs
+    from roadstyle import duckosm
+    blocks = gpd.GeoDataFrame({"h": [20.0]}, geometry=[box(7.42, 43.73, 7.421, 43.731)], crs=4326)
+    out = tmp_path / "blocks.html"
+    duckosm.page(DB, "all", overlays=[rs.Overlay(blocks, label="Blocks", height_col="h")]).save(str(out))
+    with pw.sync_playwright() as p:
+        browser = p.chromium.launch()
+        pg = browser.new_page()
+        pg.goto(out.as_uri())
+        pg.wait_for_selector("#rs-b3d-btn", timeout=120000)
+        shown = lambda: pg.evaluate("RS_OVERLAYS.filter(o => o.extrude).map(o => [!!o.base_map, map.getLayoutProperty(o.extrude, 'visibility')])")  # noqa: E731
+        pg.click("#rs-b3d-btn")
+        assert sorted(shown()) == [[False, "visible"], [True, "none"]]
+        pg.evaluate("rsSetOverlay('Blocks', false)")
+        pg.wait_for_timeout(100)
+        assert sorted(shown()) == [[False, "none"], [True, "visible"]]
+        browser.close()
 
 def test_a_building_tag_of_two_digits_gives_its_height(tmp_path):
     """Bug (E): a tag of the map `tags` is read with map_extract(tags, k)[1]. With tags[k][1], DuckDB 1.5 (and duckdb-wasm) give the
@@ -380,3 +453,82 @@ def test_the_page_draws_the_base_maps_textures_and_icons(tmp_path):
         pg.wait_for_function("ids => ids.every(i => map.getImage(i) && map.getImage(i).data.width > 1)", arg=sorted(images), timeout=30000)
         browser.close()
     assert not [t for k, t in console if "could not be loaded" in t or "could not be read" in t], console
+
+
+def test_the_base_map_layers_are_marked_and_a_wrong_base_map_key_is_an_error(tmp_path):
+    """The area's own base-map layers carry `base_map` in the page's overlays (the base-map box's one switch takes them), the page's own do not. A key that
+    is not a base map of the page is an error that lists them (before, rsSetBasemap returned and nothing changed)."""
+    pw = pytest.importorskip("playwright.sync_api")
+    import shapely
+
+    import roadstyle as rs
+    from roadstyle import duckosm
+
+    pts = __import__("geopandas").GeoDataFrame({"PK": [1]}, geometry=shapely.points([[7.405, 43.73]]), crs=4326)
+    out = tmp_path / "b.html"
+    duckosm.page(_tiny(tmp_path / "b.duckdb"), "driving", levels="tags", overlays=[rs.Overlay(pts, kind="circle", label="Walls")]).save(str(out))
+    with pw.sync_playwright() as p:
+        browser = p.chromium.launch()
+        pg = browser.new_page()
+        errors = []
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        pg.route("https://**/*", lambda r: r.abort())
+        pg.goto(out.as_uri())
+        pg.wait_for_function("window.map && map.loaded && map.loaded() && window.RS_OVERLAYS", timeout=120000)
+        assert pg.evaluate("Object.fromEntries(RS_OVERLAYS.map(o => [o.label, !!o.base_map]))") == {"water": True, "Walls": False}
+        first = pg.evaluate("RS_BASEMAPS[0].key")
+        msg = pg.evaluate("(() => { try { rsSetBasemap('ofm_nothing'); } catch(e) { return e.message; } })()")
+        assert "not a base map of this page" in msg and first in msg, msg
+        browser.close()
+    assert errors == []
+
+
+def test_the_base_map_layers_switch_keeps_the_pages_overlays_and_rs_set_roads_keeps_the_names(tmp_path):
+    """The one switch of the base-map box ("Base map layers" on a duckOSM page) turns the base map's layers off, not the page's own overlays. rsSetRoads(false)
+    hides every road layer and keeps the street names (labels: true); shown again, each layer has its visibility back; rs.getState and rs.setState have it."""
+    pw = pytest.importorskip("playwright.sync_api")
+    import shapely
+
+    import roadstyle as rs
+    from roadstyle import duckosm
+
+    pts = __import__("geopandas").GeoDataFrame({"PK": [1]}, geometry=shapely.points([[7.405, 43.73]]), crs=4326)
+    out = tmp_path / "r.html"
+    db = _tiny(tmp_path / "r.duckdb")
+    with __import__("duckdb").connect(str(db)) as con:
+        con.execute("UPDATE driving.edges SET oneway = true WHERE edge_id = 1")      # a one-way road: the page has its arrow layer
+    page = duckosm.page(db, "driving", levels="tags", overlays=[rs.Overlay(pts, kind="circle", label="Walls")],
+                        dashboard={"toolbar": {}})
+    assert _opt(page.html, "overlays_label") == "Base map layers"
+    page.save(str(out))
+    with pw.sync_playwright() as p:
+        browser = p.chromium.launch()
+        pg = browser.new_page()
+        errors = []
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        pg.route("https://**/*", lambda r: r.abort())
+        pg.goto(out.as_uri())
+        pg.wait_for_function("window.map && map.loaded && map.loaded() && window.RS_OVERLAYS && window.rs", timeout=120000)
+        pg.evaluate("rsSetOverlays(false)")
+        assert pg.evaluate("Object.fromEntries(RS_OVERLAYS.map(o => [o.label, o.visible]))") == {"water": False, "Walls": True}
+        assert not pg.evaluate("rsGetOverlays()")
+        roads = """map.getStyle().layers.filter(l => ['simple', 'slots'].includes(l['source-layer'] || l.source))
+                   .map(l => [l.id, l.type === 'symbol' && !!l.layout['text-field'], map.getLayoutProperty(l.id, 'visibility') || 'visible'])"""
+        before = pg.evaluate(roads)
+        assert any(name for _, name, _ in before) and any(not name for _, name, _ in before), before
+        pg.evaluate("rs.on('state', s => { window.__st = s; }); rsSetRoads(false)")
+        assert all(vis == ("visible" if name else "none") for _, name, vis in pg.evaluate(roads))
+        assert pg.evaluate("rs.getState().roads") == {"on": False, "labels": True} and pg.evaluate("window.__st.roads.on") is False
+        pg.evaluate("rsSetRoads(false, {labels: false})")
+        assert all(vis == "none" for _, _, vis in pg.evaluate(roads))
+        arrows = pg.evaluate("map.getStyle().layers.filter(l => l.type === 'symbol' && JSON.stringify(l.layout['icon-image'] || '').includes('rs-oneway')).map(l => l.id)")
+        assert arrows, "the page has an arrow layer"
+        pg.evaluate("rsSetArrows(true); document.dispatchEvent(new Event('rs:toprowschange'))")     # another switch of a road layer: the roads stay hidden
+        assert all(vis == "none" for _, _, vis in pg.evaluate(roads))
+        pg.evaluate("rsSetArrows(false)")                                # the arrows' switch off while the roads are hidden: off after rsSetRoads(true)
+        pg.evaluate("rs.setState({roads: {on: true}})")
+        assert pg.evaluate("ids => ids.map(id => map.getLayoutProperty(id, 'visibility'))", arrows) == ["none"] * len(arrows)
+        pg.evaluate("rsSetArrows(true)")
+        assert pg.evaluate(roads) == before
+        browser.close()
+    assert errors == []

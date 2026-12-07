@@ -536,7 +536,7 @@ flowchart TB
 | `index.js` | 157 | roadstyle's map dashboard, the entry: rsDashboard(map, options) adds the map controls and the road interaction of roadstyle's page to a MapLibre map | `rsReady`, `rsTools` |
 | `kpi.js` | 6 | A number tile of a page: `rs.kpi(title, value, sub, color?)` is the HTML of one tile - a small title, a big number and a line under it - for a `<div class="rs-kpis">` (a grid of three) |  |
 | `legend.js` | 75 | the legend of the active "colour by" option: COLOR_OPTIONS[i].legend, {title, kind: "categorical", entries: [[label, colour, count?], ...]} or {title, kind: "continuous", ramp: [colour, ...], vmin, vmax, stepped} (stylers.bake_color_options; stepped: rs.setData's nearest stops, with a hard edge half-way between two stops) |  |
-| `live.js` | 91 | LIVE DATA (R22): rs.setData(table, options) joins a table to the roads, by edge_id or by the row, and gives each road its colour and its width factor as feature state on its row (the names of the style's metadata roadstyle:live: rs_c and rs_w), which the road layer reads |  |
+| `live.js` | 91 | LIVE DATA (R22): rs.setData(table, options) joins a table to the roads, by edge_id or by the row, and gives each road its colour as feature state on its row (the name in the style's metadata roadstyle:live: rs_c), which the road layer reads |  |
 | `navbox.js` | 34 | The tool `navigate`: the one button for the map's view |  |
 | `overlay.js` | 64 | The overlay layout: the map fills the window and the panel floats over it |  |
 | `overlays.js` | 151 | extra overlay layers (zones / POIs / lines): click an interactive overlay -> popup of its fields; a Layers control toggles each overlay's visibility | `RS_OVERLAYS`, `rsGetOverlays`, `rsSetOverlay`, `rsSetOverlays` |

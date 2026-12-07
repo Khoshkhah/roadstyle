@@ -59,6 +59,35 @@ export function initCore(m, opts){
   map.on("styleimagemissing", _emptyImage);
   map.on("sourcedata", e=>{ const s=map.getSource(e.sourceId); if(s && s._data) delete s._data._rs; if(_SRC.decks && e.sourceId===RS_PREFIX+_SRC.decks.source) _decks=null; });
   window.rsQuery = rsQuery; window.rsGetProps = rsGetProps; window.rsHighlight = rsHighlight; window.rsFocus = rsFocus;
+  if(!_pruneStates()) map.on("sourcedata", function f(){ if(_pruneStates()) map.off("sourcedata", f); });
+}
+// EMPTY FEATURE STATES: MapLibre (5.24) keeps an entry for each feature id that once had a feature state, also after removeFeatureState (the entry
+// is {}), and each new tile of the source goes through all of these entries (initializeTileState -> updatePaintArrays). On noise-map's page, the
+// Traffic tab's colours left 2,505 such entries on the roads: about 126 ms for each two zooms (docs/design/tile_speed.md). This removes the empty
+// entries, and a source layer with none left, after MapLibre applies a removal. MapLibre's API has no call for it, so this wraps the private
+// coalesceChanges of its feature-state store, once for all sources; tests/test_overlay_tiles_browser.py fails when a MapLibre update breaks it.
+// -> true when it is on (or no source yet: false, call again)
+function _pruneStates(){
+  const tm = Object.values((map.style && (map.style.tileManagers || map.style.sourceCaches)) || {})[0];
+  if(!tm) return false;
+  const P = tm._state && Object.getPrototypeOf(tm._state);
+  if(!P || typeof P.coalesceChanges !== "function" || !("deletedStates" in tm._state)){
+    console.warn("roadstyle: this MapLibre has no coalesceChanges in its feature-state store; empty feature states stay (docs/design/tile_speed.md)");
+    return true;
+  }
+  if(P.__rsPrune) return true;
+  const own = P.coalesceChanges;
+  P.coalesceChanges = function(...a){
+    const removed = Object.keys(this.deletedStates || {});
+    own.apply(this, a);
+    for(const sl of removed){
+      const ids = this.state[sl]; if(!ids) continue;
+      for(const id in ids) if(!Object.keys(ids[id]).length) delete ids[id];
+      if(!Object.keys(ids).length) delete this.state[sl];
+    }
+  };
+  P.__rsPrune = true;
+  return true;
 }
 // the roads style, at the start or later (rs.setStyle: a page that adds the roads after a build, again for each network). No style yet:
 // no road layers, nothing to pick
@@ -149,6 +178,8 @@ export function _sdata(s){ const d=s && s._data; if(!d) return null; if(d.geojso
 // the features of an inline source of the roads style that has no table (decks, slots, overlays); src: the source's id in the map
 // An overlay in tiles (way A: the embedded archive) has no GeoJSON: its rows (properties and box, `overlays.js`) stand in as features with no geometry.
 export const OV_ROWS = new Map();
+// overlays.js sets these: fetch an overlay's rows (`fetch`), and fetch them if the overlay shows and has a popup, a click or a tooltip (`shown`)
+export const _ovAsk = {fetch: () => {}, shown: () => {}};
 export function _sfeats(src){ const g=_sdata(src && map.getSource(src)); return (g && g.features) || OV_ROWS.get(src) || []; }
 // THE ROAD TABLE: each road's fields, midpoint, bbox and line, keyed by the row ({props, mids, bboxes, lines}, as stage 1
 // makes it). The page gives it (options.road_table, or window.RS_SIDE: the page loads it after the style and then sends rs:tableready).
@@ -222,6 +253,7 @@ export function _lyr(name){   // -> {src, ov} | null; ov null = the roads (the r
 }
 export function rsQuery(test, layer){
   const L=_lyr(layer); if(!L) return [];
+  if(L.ov) _ovAsk.fetch(L.ov);   // a lazy overlay's rows: fetched at the first ask
   const out=[];
   if(!L.ov){ for(let i=0, n=RoadTable.rows(); i<n; i++){ try{ if(test(RoadTable.props(i))) out.push(i); }catch(e){} } return out; }
   _sfeats(L.src).forEach((f,i)=>{ try{ if(test(f.properties||{})) out.push(i); }catch(e){} });
@@ -229,6 +261,7 @@ export function rsQuery(test, layer){
 }
 export function rsGetProps(ids, layer){ // the rows behind an id set (internals stripped) — table-ready
   const L=_lyr(layer); if(!L) return [];
+  if(L.ov) _ovAsk.fetch(L.ov);   // a lazy overlay's rows: fetched at the first ask
   const fs = L.ov ? _sfeats(L.src) : null;
   return Array.from(ids||[]).map(i=>{
     const p=(fs ? fs[i]&&fs[i].properties : RoadTable.props(i))||{}; const r={};
@@ -299,6 +332,7 @@ function _bbExtend(c, bb){  // walk any GeoJSON coordinates nesting (Point .. Mu
 }
 export function rsFocus(ids, opt, layer){ // fly the camera to an id (or id set); opt -> fitBounds
   const L=_lyr(layer); if(!L) return;
+  if(L.ov) _ovAsk.fetch(L.ov);   // a lazy overlay's rows: fetched at the first ask
   const fs = L.ov ? _sfeats(L.src) : null, bb={ok:false, minx:1/0, miny:1/0, maxx:-1/0, maxy:-1/0};
   (Array.isArray(ids)?ids:[ids]).forEach(i=>{
     if(!fs){ const b=RoadTable.bbox(i);

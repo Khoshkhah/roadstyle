@@ -92,6 +92,7 @@ ignore it.
 | `filter_col` | `None` | web | the column that `rsSetClasses` filters by, when it differs from `highway_col` |
 | `find_control` | `False` | web | a "Search roads…" box in the top-left stack (the docked panel has its own); the JS `rsFind(text)` is always defined ([design](https://github.com/Khoshkhah/roadstyle/blob/main/docs/design/sensor_matching_requests.md)) |
 | `overlay_control` | `True` | web | `False` hides the *Layers* box of the overlays on a map page, and the one switch of the style's base-map layers on a dashboard; `rsSetOverlay` still works. A page with a bar has no Layers box |
+| `overlays_label` | `None` | web | the label of the one switch of the base map's layers in the base-map box, and of their list in the legend box. `None`: "Map layers"; on `rs.duckosm.page`: "Base map layers". The page's own overlays (`rs.Overlay`) are not in that switch when the page has base-map layers |
 | `hillshade` | `False` | web | `True`: the *Hillshade* switch of the base-map box starts on (the person's saved choice in the browser wins). The shade is drawn under the roads from the DEM of `data/basemaps.json` `ontop.dem` (Terrain Tiles on AWS, no key) |
 | `terrain` | `False` | web | `True`: the *3D terrain* switch of the base-map box starts on (the saved choice of the person wins). Use `pitch=` to tilt the camera: a flat camera shows the hillshade only. A tunnel is drawn on the hill above it and a bridge in the valley under it, because MapLibre has no height for a line |
 | `terrain_exaggeration` | `None` | web | the height of the 3D terrain as a multiple of the DEM's: `2.0` doubles every hill, `0.5` halves it. `None`: `ontop.terrain.exaggeration` of `data/basemaps.json` (`1.0`). Read when the terrain switches on |
@@ -177,8 +178,9 @@ rs.render_edges(edges, views={"Day": {"palette": "amber", "basemap": "ofm_positr
 | keyword | default | backends | what |
 |---|---|---|---|
 | `tiles` | `True` | web | `True`: the roads are embedded PMTiles (MLT, or MVT with `tile_format="mvt"`). `False`: the roads are GeoJSON, which MapLibre cuts in the browser. A page with a palette in a view needs `tiles=False` (an error says so). The box under the table has the measures. |
+| `lazy_overlays` | `False` | web | `True`: the tiles (a PMTiles archive) and the rows of each overlay that starts hidden go into files in `rs-files/` next to the page, and so do the page's own tiles (the roads and the base map, `rs-files/roads-<hash>.pmtiles`). While the overlay shows, the map reads only the tiles of the view; the rows when it first shows. Save with `.save(path)` (or write `.files`) and serve the page from a web server that answers range requests. Needs `tiles=True` ([Many hidden overlays](../guides/overlays.md#many-hidden-overlays-keep-their-data-out-of-the-page)) |
 | `tile_format` | `"mlt"` | web | the format of the embedded tiles and of the tiles of `export_style`: `"mlt"` or `"mvt"` (for an app with MapLibre GL JS older than 5.12). No effect with `tiles=False` ([Make tiles and PMTiles](../rust/tiles.md#the-tile-format-mlt-or-mvt)) |
-| `live_data` | `False` | web | writes the metadata `roadstyle:live` (the feature states `rs_c` and `rs_w`, the default ramp, the no-data colour; [contract](contract.md)) and the page option `live`, which `rs.setData` reads |
+| `live_data` | `False` | web | writes the metadata `roadstyle:live` (the feature state `rs_c`, the default ramp, the no-data colour; [contract](contract.md)) and the page option `live`, which `rs.setData` reads |
 | `keep_let` | `False` | web | `export_style` and `export_inline` only: `True` keeps the `let` of the width table in the style (a smaller style). `False` writes each `let` as its value, because an app such as RustGIS cannot read `let`. A page and its tiles always keep the `let` |
 | `compress` | `True` | web | gzip the inlined data; `False` = plain JSON |
 | `tunnel_control` | `False` | web | on a map page with tunnels, shows a *Tunnels* box with the colour list (`tunnels.toward`), the strength slider (`tunnels.strength`), the casing palette and the dash ratio. A page with a bar hides it ([design](https://github.com/Khoshkhah/roadstyle/blob/main/docs/design/tunnel_look.md)) |
@@ -228,7 +230,7 @@ Returns a `WebMap` (`.save()`).
 | `page_script` | `None` | web | JavaScript text that the page runs, the last script of the body, before the page is ready: it sees `rs`. Put the code in `rs.ready(() => ...)`, which runs it when the panel's sections are there (and at once if they are) ([Live data](../guides/dashboard-manual/javascript.md#live-data-a-new-day)) |
 | `vehicles` | `None` | web | a traffic microsimulation run that the page loads at start: `{"fcd": ..., "net": ..., "routes": ..., "wasm": ...}`: SUMO's FCD output as Parquet (`--fcd-output.geo true`), the run's `net.xml`, (optional) a file with its `<vType>` elements, and (optional) the URL of `roadstyle_wasm.js` built with the feature `vehicles`. Each file is a local path (a `Path`, or a text that names a file: it goes into the page) or a URL from the page. With no `wasm`, the page gets roadstyle's vehicles module and a play bar (play, pause, seek, speed). The vehicles are 3D boxes in their lanes (`rs.vehicles`, [the design](../design/vehicles_spec.md)); their colours, sizes and numbers are the look's `vehicles` section |
 | `page_style` | `None` | web | CSS text of the page, the last style of the body |
-| `boundary_limit` | `False` | web | `True`: the camera stays near `boundary` (the center inside its bounds grown by `limit_pad`, and the lowest zoom `zoom_out` levels under the fit) |
+| `boundary_limit` | `False` | web | keeps the camera near an area: the center stays inside the area's box grown by `limit_pad`, and the lowest zoom is `zoom_out` levels under the zoom at which the box fits the window (again when the window changes size). `True` uses the area of `boundary`. You can also give the area: a `(west, south, east, north)` box, a shapely geometry, a GeoDataFrame or GeoJSON. It works on a GeoJSON page, a tiled page and `duckosm.page`. `True` with no `boundary` is an error |
 
 ## Pages
 
@@ -238,6 +240,7 @@ change the defaults below.
 | function | page | changed defaults | own keywords |
 |---|---|---|---|
 | `render_dashboard` | the map, an empty panel to which the page adds parts (`dashboard={"panel": {"sections": [{"id": "q", "part": "query"}]}}`, [Dashboards](../guides/dashboards.md#the-panel-starts-empty)) and the standard toolbox | `template="dashboard"`; the map has the defaults of a map page; the panel is at the left, the toolbox at the right edge, no scale box | `layout="dock"`: the panel is docked at the left and there is no toolbox. The default `"overlay"` floats the panel over a full map ([Dashboard layout](../guides/dashboard-layout.md)) |
+| `duckosm.page(db, mode="all", *, theme="liberty", paths="google", layers=True, levels="auto", only=False, interaction=None, dashboard=False)` | the full map of a duckOSM file: the roads of `mode`, the base map of `features.*` (cut to the area of the file) and its layer switches | `template="dashboard"`; `ground` from the file | `theme`: a bundled base-map theme or your own `./themes/<name>.yaml` ([Base-map themes](settings.md#base-map-themes)). `dashboard`: `False` (no panel), `True` (the docked dashboard with the colour option "Modes"), or a dict, the same as `render_dashboard`'s `dashboard` (your panel and toolbar). It takes the keywords of `render_dashboard`: `overlays`, `boundary`, `live_data`, `page_script`, `color_options`, `minzoom`, ... ([guide](../guides/dashboards.md#put-your-dashboard-on-the-full-map-of-a-duckosm-file)) |
 | `render_street_view` | map + Google Street View of the clicked road | `name="Roads and Street View"`, `road_popup=False`, `street_view=True` | see below |
 
 | `render_street_view` keyword | default | what |
@@ -413,11 +416,12 @@ the `overlays` setting. See [Add your own layers](../guides/overlays.md).
 | `popup` | `None` = all fields | fields on click; `[]` = not clickable |
 | `popup_window` | `True` | `False`: clickable and selected (`rs:select` fires) but no popup (and no read-out in panel mode) |
 | `tooltip` | `None` | fields on hover |
-| `visible` | `True` | shown on open |
+| `visible` | `True` | shown on open. On a page with tiles, an overlay with `visible=False` has its own tile source: MapLibre asks for its tiles only while it shows, so a hidden overlay costs a pan or a zoom nothing ([Tiling](../design/tiling.md#one-source-for-each-hidden-overlay)) |
 | `edge_col` | `None` | the property with the id of the feature's edge: the overlay is attached to edges, drawn at its edge's fill number (the guide: [Overlays](../guides/overlays.md#overlays-attached-to-edges)) |
 | `order_col` | `None` | with `edge_col`: the property with the feature's order (whole number, lower first; null = 0) |
 | `select` | `"road"` | with `edge_col`: a hover or click picks the feature's road (`"road"`) or the feature itself (`"item"`: its own highlight and popup, `rs:select` with `item` and the road); anything else is an error |
 | `color_col` | `None` | the property with a colour per feature (null: `color`) |
+| `height_col` / `base_col` | `None` | polygons in 3D, the page's own 3D buildings: the property with each feature's height in metres (a number of 0 or more in every feature, else an error) and the one with its base (null: 0). The toolbox's buildings button shows them; the base map's 3D buildings are then hidden. Not with `edge_col` (the guide: [Overlays](../guides/overlays.md#your-own-3d-buildings)) |
 | `width_m` | `None` | a line's width in metres, exact from `min_zoom` on (replaces `width`) |
 | `dash` | `None` | a line's dash pattern in line widths, `[3, 3]` |
 | `min_zoom` / `max_zoom` | `None` | the zooms in which the overlay is drawn |

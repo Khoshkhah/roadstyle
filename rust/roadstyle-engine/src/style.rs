@@ -102,11 +102,19 @@ fn look_half(look: &Look, roads: &Roads, simple: &simple::SimpleSource, slots: &
     let (mut layers, info) = layers::road_layers(look, roads, simple, slots, decks, ovs, &colors.props, colors.active)?;
     let popups: Map<String, Value> = info.overlays.iter().filter(|o| o["popup"].as_array().is_some_and(|a| !a.is_empty()))
         .filter_map(|o| Some((o["source"].as_str()?.to_string(), o["popup"].clone()))).collect();
+    // the keys that a base-map layer's tiles keep beside what its layers read (layers.yaml `tile_keys`: the buildings' osm_id), by source
+    let specs = look.sections.base_map.as_ref().and_then(|b| b.layers_yaml["layers"].as_array()).cloned().unwrap_or_default();
+    let tile_keys: Map<String, Value> = info.overlays.iter().filter_map(|o| {
+        let label = o["label"].as_str()?;
+        ovs.iter().find(|ov| ov.user.is_none() && ov.name == label)?;
+        let keys = specs.iter().find(|s| s["name"] == label)?.get("tile_keys").filter(|k| k.as_array().is_some_and(|a| !a.is_empty()))?;
+        Some((o["source"].as_str()?.to_string(), keys.clone()))
+    }).collect();
     // state "live" (a page with the dashboard, docs/design/rust_library.md "The interaction contract"): the state stays in the expressions,
     // and the style says what the controls show
     let live = look.map.output.state == roadstyle_look::options::State::Live;
     let (contract, state) = if live {
-        let st = contract::page_state(look, colors.active, ovs.len());
+        let st = contract::page_state(look, colors.active);
         (Some((contract::controls(look, roads, info, colors.active)?, st.clone())),
          Some(Value::Object(st.into_iter().map(|(k, v)| (k, json!({"default": v}))).collect())))
     } else { (None, None) };
@@ -128,6 +136,9 @@ fn look_half(look: &Look, roads: &Roads, simple: &simple::SimpleSource, slots: &
     let mut metadata = metadata(look, images, planned, colors.meta.clone(), &layers, contract)?;
     if !popups.is_empty() {
         metadata.insert(roadstyle_model::props::POPUPS.into(), popups.into());
+    }
+    if !tile_keys.is_empty() {
+        metadata.insert(roadstyle_model::props::TILE_KEYS.into(), tile_keys.into());
     }
     Ok(LookHalf { layers, metadata: Value::Object(metadata), glyphs, state, sources })
 }
@@ -251,12 +262,12 @@ fn interaction_meta(look: &Look) -> Value {
     json!({"popup": popup, "tooltip": tooltip, "hover_delay_ms": it.hover_delay_ms})
 }
 
-/// R22, live data: the feature states that the road layer reads, so a page's dashboard (rs.setData) colours and sizes the roads from a
-/// table with no new build; the ramp is the call's cmap (else the palette's data.live_ramp), as 9 colours, and the no-data colour the theme's.
+/// R22, live data: the feature state that the road layer reads, so a page's dashboard (rs.setData) colours the roads from a table with no
+/// new build; the ramp is the call's cmap (else the palette's data.live_ramp), as 9 colours, and the no-data colour the theme's.
 fn live_meta(look: &Look) -> Result<Value, Error> {
     let cmap = look.map.color.cmap.as_ref().map_or_else(|| json!(look.sections.data.live_ramp), |c| serde_json::to_value(c).unwrap_or(Value::Null));
     let ramp = colors::Ramp::new(&cmap)?;
-    Ok(json!({"color": layers::LIVE_COLOR, "width": layers::LIVE_WIDTH, "types": {layers::LIVE_COLOR: "color", layers::LIVE_WIDTH: "factor"},
+    Ok(json!({"color": layers::LIVE_COLOR, "types": {layers::LIVE_COLOR: "color"},
               "ramp": ramp.stops(9), "nodata": look.sections.data.nodata}))
 }
 

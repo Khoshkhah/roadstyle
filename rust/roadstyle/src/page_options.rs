@@ -18,9 +18,9 @@ const BASEMAPS: &str = roadstyle_assets::text!("data/basemaps.json");
 /// defaults of the keywords that only the page reads (tests/test_engine_parity.py checks them against render's
 /// signature). The look's args are the caller's keywords only, so each one that the caller did not give takes its default here.
 const DEFAULTS: &str = r#"{"basemap": null, "basemaps": null, "api_key": null, "basemap_switcher": true, "name": "roadstyle", "pitch": null,
-    "bearing": null, "max_pitch": null, "view_3d": false, "find_control": false, "zoom_readout": true, "overlay_control": true,
+    "bearing": null, "max_pitch": null, "view_3d": false, "find_control": false, "zoom_readout": true, "overlay_control": true, "overlays_label": null,
     "overlay_popup": true, "side_panel_html": null, "host_panel_width": 320, "road_popup": true, "popup_mode": null, "street_view": "window",
-    "street_view_key": null, "street_view_mode": null, "mapillary_token": null, "google_3d": null, "hover_color": null, "compress": true, "views": null, "tiles": true,
+    "street_view_key": null, "street_view_mode": null, "mapillary_token": null, "google_3d": null, "hover_color": null, "compress": true, "views": null, "tiles": true, "lazy_overlays": false, "files_salt": null,
     "template": null, "layout": null, "dashboard": null, "page_script": null, "vehicles": null, "page_style": null, "boundary_dim": false, "boundary_limit": false, "filter_control": true, "legend": true, "google_3d_layers": [], "google_3d_selected": true, "hillshade": false, "terrain": false, "terrain_exaggeration": null, "terrain_tunnels": "fade", "buildings_opacity": null, "ground": null, "scene_3d": null}"#;
 
 /// The map options that a template's defaults give way to when the call gives them (page_from: `mine`): they go into `given` too.
@@ -64,6 +64,7 @@ struct PageKeys {
     find_control: bool,
     zoom_readout: bool,
     overlay_control: bool,
+    overlays_label: Option<String>,
     overlay_popup: bool,
     side_panel_html: Option<String>,
     host_panel_width: f64,
@@ -76,7 +77,8 @@ struct PageKeys {
     google_3d_layers: Vec<crate::dashboard::Layer3d>,
     google_3d_selected: bool,
     boundary_dim: bool,
-    boundary_limit: bool,
+    /// false, true (the area of `boundary`), or the area itself: a [west, south, east, north] box or GeoJSON
+    boundary_limit: Value,
     dashboard: Option<Value>,
     page_script: Option<String>,
     vehicles: Value,
@@ -84,6 +86,8 @@ struct PageKeys {
     compress: bool,
     views: Value,
     tiles: bool,
+    lazy_overlays: bool,
+    files_salt: Option<String>,
     filter_control: bool,
     legend: bool,
     hillshade: bool,
@@ -121,6 +125,22 @@ pub fn page_key_defaults() -> Map<String, Value> {
 pub struct Page {
     pub html: String,
     pub warnings: Vec<String>,
+    /// the files that go next to the page (`lazy_overlays=True`): (the path relative to the page, the bytes). Empty: the page is one file
+    pub files: Vec<(String, Vec<u8>)>,
+    /// the page's source of each of the caller's overlays (rs.Overlay), in their order: the name of its tile layer (`overlay_files`)
+    pub overlay_sources: Vec<String>,
+}
+
+impl Page {
+    /// Write `files` into `dir`, the folder of the page.
+    pub fn write_files(&self, dir: &std::path::Path) -> Result<(), crate::Error> {
+        for (path, bytes) in &self.files {
+            let p = dir.join(path);
+            p.parent().map(std::fs::create_dir_all).transpose().and_then(|_| std::fs::write(&p, bytes))
+                .map_err(|e| crate::error::file(p.display(), e))?;
+        }
+        Ok(())
+    }
 }
 
 /// The page of `roads` with `look` (resolved from `options`, which a view's palette resolves again with its palette). `given`: the
@@ -287,6 +307,29 @@ fn profile_on_ground(profile: &Value, ground: &Value, warnings: &mut Vec<String>
     }
 }
 
+/// boundary_limit: whether the camera is limited, and the box of its area. true takes the box of `boundary`; a [west, south, east, north] box or
+/// GeoJSON is the area itself. The page then needs no lookup of the area (a tiled page has its boundary only in the tiles).
+fn limit_area(v: &Value, look: &Look) -> Result<(bool, Option<[f64; 4]>), crate::Error> {
+    let bad = |m: &str| Err(crate::error::options(format!("boundary_limit: {m}")));
+    let bx = match v {
+        Value::Null | Value::Bool(false) => return Ok((false, None)),
+        Value::Bool(true) => match look.map.boundary.as_ref().and_then(crate::dashboard::boundary_bounds) {
+            Some(b) => b,
+            None => return bad("True takes the area of boundary=, and the page has none; give the area (a box or GeoJSON) to boundary_limit"),
+        },
+        Value::Array(a) => match a.iter().map(Value::as_f64).collect::<Option<Vec<f64>>>().as_deref() {
+            Some(&[w, s, e, n]) if w < e && s < n => [w, s, e, n],
+            _ => return bad("a box is [west, south, east, north], with west < east and south < north"),
+        },
+        Value::Object(_) => match crate::dashboard::boundary_bounds(v) {
+            Some(b) => b,
+            None => return bad("the GeoJSON has no coordinates"),
+        },
+        _ => return bad("give true, a [west, south, east, north] box or GeoJSON"),
+    };
+    Ok((true, Some(bx)))
+}
+
 pub fn page_from(roads: RoadTable, features: Option<FeatureTable>, look: &Look, options: &Options, given: &Map<String, Value>)
                  -> Result<Page, crate::Error> {
     let (template, layout) = form_of(given)?;
@@ -299,6 +342,9 @@ pub fn page_from(roads: RoadTable, features: Option<FeatureTable>, look: &Look, 
     let (mode, key) = check_keys(&k, look, &dashboard)?;
     let bounds = bounds_of(&roads);
     let tiled = k.tiles;
+    if k.lazy_overlays && !tiled {
+        return Err(crate::error::options("lazy_overlays=True needs tiles=True: the file of an overlay is its own PMTiles archive"));
+    }
     let mut src = crate::sources_of(roads, look, features, None, look.map.output.name.clone())?;
     let (active, bms, base) = basemaps(&k, look, &mut src.warnings)?;
     let bg = bg_color(&active, look);
@@ -307,10 +353,10 @@ pub fn page_from(roads: RoadTable, features: Option<FeatureTable>, look: &Look, 
     if tiled && views.iter().any(|v| v["set"].get("palette").is_some()) {
         return Err(crate::Error::Engine(roadstyle_engine::Error::Unsupported(roadstyle_engine::Unsupported::TiledPalettes)));
     }
-    let (mut style, archive) = if tiled { tiled_page(&src, look, &a)? } else {
+    let (mut style, archive, files) = if tiled { tiled_page(&src, look, &a, k.lazy_overlays, k.files_salt.as_deref().unwrap_or(""))? } else {
         src.page_arrows();          // stage 3 of the inline page: the arrows are points that the page puts itself (audit N2)
         // the style without its sources' data, which the page writer writes from `src` (audit D3, N29)
-        (src.style_with(crate::sources::SourceMode::inline_of(&a), false), None)
+        (src.style_with(crate::sources::SourceMode::inline_of(&a), false), Vec::new(), Vec::new())
     };
     let mut table = Vec::new();
     crate::write_road_table(&src, None, true, &mut table).map_err(|e| crate::error::file(crate::ROAD_TABLE, e))?;
@@ -326,7 +372,7 @@ pub fn page_from(roads: RoadTable, features: Option<FeatureTable>, look: &Look, 
     dashboard.google_3d.layers = k.google_3d_layers.clone();
     dashboard.google_3d.selected = k.google_3d_selected;
     dashboard.boundary.dim = k.boundary_dim;
-    dashboard.boundary.limit = k.boundary_limit;
+    (dashboard.boundary.limit, dashboard.boundary.bounds) = limit_area(&k.boundary_limit, look)?;
     // street_view="dock": Street View beside the map with a divider (the map and the window share the screen). The page has no panel and the bar is at the
     // left, the map's own edge; `dashboard=` can still give a panel and move the bar
     if k.street_view == "dock" {
@@ -349,7 +395,8 @@ pub fn page_from(roads: RoadTable, features: Option<FeatureTable>, look: &Look, 
         mapillary_token: k.mapillary_token.clone().unwrap_or_default(),
         select_color: ctl["select_color"].clone(), dock: ctl["dock"].clone(), vehicle_look: ctl["vehicle_look"].clone(), vehicles: k.vehicles.clone(), filter: ctl["filter"].clone(), filter_control: k.filter_control,
         color_options: Some(&meta["roadstyle:color_options"]).filter(|v| present(v)).cloned().unwrap_or_else(|| json!([])), legend: k.legend, hillshade: k.hillshade, terrain: k.terrain, terrain_exaggeration: k.terrain_exaggeration, terrain_tunnels: k.terrain_tunnels.clone(), buildings_opacity: k.buildings_opacity, ground: k.ground.clone(), scene_3d: crate::scene3d::option(&k.scene_3d, &k.ground)?,
-        color_active: ctl["color_active"].clone(), overlays: overlays_with_rows(&ctl["overlays"], &inter["base_props"]), overlay_control: k.overlay_control,
+        color_active: ctl["color_active"].clone(), overlays: overlays_with_rows(&ctl["overlays"], &inter["base_props"]), overlay_control: k.overlay_control, overlays_label: k.overlays_label.clone(), boundary_shape: meta["roadstyle:boundary_shape"].clone(),
+        overlay_layers: meta["roadstyle:overlay_layers"].clone(),
         overlay_popup: k.overlay_popup, tunnel, fill_layers: ctl["fill_layers"].clone(), pick: ctl["pick"].clone(), road_fill: ctl["road_fill"].clone(),
         views: Value::Array(views), items: ctl["items"].clone(), road_popup: inter["popup"].clone(), road_tooltip: inter["tooltip"].clone(),
         // the page's hover_delay_ms, else the look's (roadstyle:interaction)
@@ -368,7 +415,8 @@ pub fn page_from(roads: RoadTable, features: Option<FeatureTable>, look: &Look, 
     let side = gzip_b64(&table);
     let parts = PageParts {
         name: &k.name, cam: page_camera(look, &k)?, bounds, side_panel_html: k.side_panel_html.as_deref(),
-        host_panel_width: k.host_panel_width, compress: k.compress, gz: None, tiles: archive.as_deref(),
+        host_panel_width: k.host_panel_width, compress: k.compress, gz: None, tiles: archive.iter().map(|(k, a)| (k.as_str(), a.as_slice())).collect(),
+        tile_files: files.iter().filter(|f| f.kind == FileKind::Tiles).map(|f| (f.source.as_str(), f.path.as_str())).collect(),
         side: Some((&Value::Null, Some(&side))), simple_js: Some(&simple_js), sources: Some(&src),
     };
     let mut html = page_html(page_style, &opts, &parts);
@@ -381,7 +429,9 @@ pub fn page_from(roads: RoadTable, features: Option<FeatureTable>, look: &Look, 
             html = html.replacen("</body>", &format!("<{tag}>{}</{tag}></body>", t.replace(&format!("</{tag}"), &format!("<\\/{tag}"))), 1);
         }
     }
-    Ok(Page { html, warnings: std::mem::take(&mut src.warnings) })
+    let overlay_sources = opts.overlays.as_array().into_iter().flatten().filter(|o| o["base_map"] != true)
+        .filter_map(|o| o["source"].as_str().map(String::from)).collect();
+    Ok(Page { html, warnings: std::mem::take(&mut src.warnings), files: files.into_iter().map(|f| (f.path, f.bytes)).collect(), overlay_sources })
 }
 
 fn number(v: &Value) -> Result<serde_json::Number, crate::Error> {
@@ -561,7 +611,7 @@ pub fn host_options(look: &Look, given: &Map<String, Value>) -> Result<(Value, V
     dashboard.google_3d.layers = k.google_3d_layers.clone();
     dashboard.google_3d.selected = k.google_3d_selected;
     dashboard.boundary.dim = k.boundary_dim;
-    dashboard.boundary.limit = k.boundary_limit;
+    (dashboard.boundary.limit, dashboard.boundary.bounds) = limit_area(&k.boundary_limit, look)?;
     if let Some(over) = k.dashboard.as_ref().filter(|v| !v.is_null()) {
         dashboard = crate::dashboard::merge(&dashboard, over)?;
     }
@@ -694,7 +744,107 @@ const WHOLE_SOURCES: [&str; 2] = ["decks", "shadows"];
 /// has one vector source `roads` (the embedded archive) with a tile layer for each source (the roads, the base map, the boundary and the
 /// overlays), as the map worker and the server tiles have; only `WHOLE_SOURCES` stay inline. An overlay's tiles have only the keys that the
 /// style reads: all its rows (its properties and its box, `crate::rows_file`) go into the style as a gzip data URL (`roadstyle:interaction.base_props`), which the page reads by row.
-fn tiled_page(s: &Styled, look: &Look, a: &Map<String, Value>) -> Result<(Value, Option<Vec<u8>>), crate::Error> {
+/// The PMTiles archives of a tiled page by source: `roads` first, then each hidden overlay's own.
+type Archives = Vec<(String, Vec<u8>)>;
+
+/// The folder of a page's files (`lazy_overlays=True`), next to the page.
+pub const FILES_DIR: &str = "rs-files";
+
+#[derive(PartialEq)]
+enum FileKind {
+    Tiles,
+    Rows,
+}
+
+/// A file of a page with `lazy_overlays=True`: the archive (its tiles gzipped) or the gzipped rows of an overlay, at `path` (relative to the page).
+struct PageFile {
+    source: String,
+    kind: FileKind,
+    path: String,
+    bytes: Vec<u8>,
+}
+
+/// `bytes` as a page file of `source` (the rows gzipped already). The name has a hash of the bytes: two pages in one folder do not overwrite the file of the
+/// other, and a browser can keep a file in its cache.
+fn page_file(source: &str, kind: FileKind, bytes: Vec<u8>, salt: &str) -> PageFile {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    bytes.hash(&mut h);
+    salt.hash(&mut h);          // files_salt: a caller that puts other bytes under the name (the overlays of overlay_files) gives each build its own
+    let ext = if kind == FileKind::Tiles { "pmtiles" } else { "json.gz" };
+    PageFile { path: format!("{FILES_DIR}/{source}-{:016x}.{ext}", h.finish()), source: source.into(), kind, bytes }
+}
+
+/// `lazy`: the archive and the rows of each overlay with its own source (each hidden overlay) go into files next to the page (docs/design/tiling.md,
+/// "Overlays in files"): the page reads the tiles of the view from the archive while the overlay shows, and the rows when it first shows.
+fn tiled_page(s: &Styled, look: &Look, a: &Map<String, Value>, lazy: bool, salt: &str) -> Result<(Value, Archives, Vec<PageFile>), crate::Error> {
+    let o = page_tile_options(s, look, a.get("tile_format").and_then(Value::as_str))?;
+    let (mut style, t) = crate::tile_stage(s, &o, &json!({"url": "pmtiles://roads"}), crate::sources::SourceMode::inline_of(a))?;
+    thin_arrows(&mut style, look);
+    // the page gzips each archive as one stream (page.rs), so its tiles are not gzipped one by one
+    let bounds = t.bounds().ok_or(crate::tiles::Error::Empty)?;
+    let names = t.layer_names();
+    // an overlay whose layers make no tile at any zoom (its style hides it at every tile zoom) has no archive: it stays in `roads`
+    let mut archives = Vec::new();
+    for k in overlay_sources(&style).into_iter().filter(|k| names.contains(k)) {
+        // a file (lazy): its tiles gzipped one by one, for a read of one tile; in the page: plain, as the page gzips the whole archive
+        match t.archive_of(bounds, std::slice::from_ref(&k), !lazy) {
+            Ok(a) => archives.push((k, a)),
+            Err(crate::tiles::Error::Empty) => {}
+            Err(e) => return Err(e.into()),
+        }
+    }
+    let own: Vec<String> = archives.iter().map(|(k, _)| k.clone()).collect();
+    let rest: Vec<String> = names.iter().filter(|n| !own.contains(n)).cloned().collect();
+    // lazy: the page's own tiles (the roads, the base map, the boundary) are a file too, read by range requests (tiles gzipped one by one)
+    let roads = match t.archive_of(bounds, &rest, !lazy) {
+        Ok(a) => {
+            own_sources(&mut style, &own);
+            lazy_layers(&mut style, &own);
+            a
+        }
+        // no road, base map or boundary has a tile (a page of overlays alone): the overlays stay in `roads`, which then has tiles
+        Err(crate::tiles::Error::Empty) if !own.is_empty() => {
+            archives.clear();
+            t.archive_in(bounds, &names, !lazy)?
+        }
+        Err(e) => return Err(e.into()),
+    };
+    let mut files: Vec<PageFile> = Vec::new();
+    if lazy {
+        // every archive is a file: the page's own (`roads`) and each hidden overlay's own (own_sources); the HTML has none
+        files.push(page_file(crate::tiles::SOURCE, FileKind::Tiles, roads, salt));
+        files.extend(archives.drain(..).map(|(k, a)| page_file(&k, FileKind::Tiles, a, salt)));
+    } else {
+        archives.insert(0, (crate::tiles::SOURCE.to_string(), roads));
+    }
+    // the rows of each overlay (all its properties and its box): the tiles have only the keys that the style reads
+    let mut rows = Vec::new();
+    let urls: Map<String, Value> = s.shown().filter(|(k, _)| o.wants(k) && !["simple", "slots"].contains(k)).filter_map(|(k, src)| {
+        use base64::Engine;
+        let gz = crate::tiles::pmtiles::gzip_at(crate::rows_file(src)?.as_bytes(), 9);
+        if files.iter().any(|f| f.source == k) {          // an overlay in files: its rows too
+            let f = page_file(k, FileKind::Rows, gz, salt);
+            let path = f.path.clone().into();
+            rows.push(f);
+            return Some((k.to_string(), path));
+        }
+        Some((k.to_string(), format!("data:application/gzip;base64,{}", base64::engine::general_purpose::STANDARD.encode(gz)).into()))
+    }).collect();
+    files.extend(rows);
+    if !urls.is_empty() {
+        style["metadata"]["roadstyle:interaction"]["base_props"] = Value::Object(urls);
+    }
+    // the boundary's GeoJSON for the dashboard (boundary.js: the shade and the camera limits): in tiles, the page has no GeoJSON source of it
+    if let Some((_, crate::sources::Source::Json(b))) = s.shown().find(|(k, _)| *k == "boundary") {
+        style["metadata"]["roadstyle:boundary_shape"] = b["data"].clone();
+    }
+    Ok((style, archives, files))
+}
+
+/// The tile rules of a tiled page (and of an overlay's own file, `overlay_files`): the keys that the page filters read stay, every source but
+/// `WHOLE_SOURCES` is tiled, in `tile_format` (the one default is MLT, docs/design/tiling.md).
+fn page_tile_options(s: &Styled, look: &Look, tile_format: Option<&str>) -> Result<TileOptions, crate::Error> {
     let c = &look.map.columns;
     let hw = Some(c.class.as_str()).filter(|h| !h.is_empty()).unwrap_or("highway");
     fn col(v: &Option<String>) -> Option<&str> {
@@ -704,23 +854,109 @@ fn tiled_page(s: &Styled, look: &Look, a: &Map<String, Value>) -> Result<(Value,
     let mut o = TileOptions::new(&s.layers, &s.metadata, &s.saved[TILES], &s.saved[COLUMNS], &[])?;
     o.exact = Some(keep.into_iter().flatten().map(String::from).collect());
     o.only = Some(s.shown().map(|(k, _)| k.to_string()).filter(|k| !WHOLE_SOURCES.contains(&k.as_str())).collect());
-    if let Some(f) = a.get("tile_format").and_then(Value::as_str) {        // the one default is MLT (docs/design/tiling.md)
+    if let Some(f) = tile_format {
         o.format = crate::tiles::TileFormat::parse(f)?;
     }
-    let (mut style, t) = crate::tile_stage(s, &o, &json!({"url": "pmtiles://roads"}), crate::sources::SourceMode::inline_of(a))?;
-    thin_arrows(&mut style, look);
-    // the page gzips the whole archive (page.rs), so its tiles are not gzipped one by one
-    let archive = t.archive_in(t.bounds().ok_or(crate::tiles::Error::Empty)?, &t.layer_names(), true)?;
-    // the rows of each overlay (all its properties and its box): the tiles have only the keys that the style reads
-    let urls: Map<String, Value> = s.shown().filter(|(k, _)| o.wants(k) && !["simple", "slots"].contains(k)).filter_map(|(k, src)| {
-        use base64::Engine;
-        let gz = crate::tiles::pmtiles::gzip_at(crate::rows_file(src)?.as_bytes(), 9);
-        Some((k.to_string(), format!("data:application/gzip;base64,{}", base64::engine::general_purpose::STANDARD.encode(gz)).into()))
-    }).collect();
-    if !urls.is_empty() {
-        style["metadata"]["roadstyle:interaction"]["base_props"] = Value::Object(urls);
+    Ok(o)
+}
+
+/// The files of one hidden overlay of a page with `lazy_overlays=True`, made apart from the page, so that a caller reads, tiles and frees one
+/// overlay at a time (rs.Overlay(data=<a function>), docs/design/tiling.md "Overlays in files"): its PMTiles archive (tiles gzipped one by one) and
+/// its rows (gzipped JSON), as the page makes them, with its tile layer named `source` (the page's name of it, `Page::overlay_sources`). `look`:
+/// the page's look with this overlay as its one overlay (MapOptions::with_overlays).
+pub fn overlay_files(look: &Look, source: &str, tile_format: Option<&str>) -> Result<(Vec<u8>, Vec<u8>), crate::Error> {
+    // a page of no roads: the roads' drawing positions are not read (a duckOSM page's stored levels would not match its 0 edges)
+    let mut m = look.map.clone();
+    m.levels = roadstyle_look::options::Levels::Auto;
+    m.columns.levels = None;
+    let look = &look.clone().with_map(m)?;
+    let mut s = crate::sources_of(RoadTable::empty(), look, None, None, None)?;
+    // the look has no base map and one overlay: its source is the one of `look.map.overlays`, named by its place (ov0); it takes the page's name
+    let own = s.sources.iter().map(|(k, _)| k.clone()).find(|k| k.starts_with("ov"))
+        .ok_or_else(|| crate::error::options("overlay_files: the look has no overlay with a source of its own"))?;
+    for (k, _) in s.sources.iter_mut().filter(|(k, _)| *k == own) {
+        *k = source.to_string();
     }
-    Ok((style, Some(archive)))
+    for l in s.layers.iter_mut().filter(|l| l["source"] == own.as_str()) {
+        l["source"] = source.into();
+    }
+    let o = page_tile_options(&s, look, tile_format)?;
+    let (_, t) = crate::tile_stage(&s, &o, &json!({"url": "pmtiles://roads"}), crate::sources::SourceMode::inline_of(&Map::new()))?;
+    let archive = t.archive_of(t.bounds().ok_or(crate::tiles::Error::Empty)?, &[source.to_string()], false)?;
+    let src = s.source(source).ok_or_else(|| crate::error::options(format!("overlay_files: no source {source}")))?;
+    let rows = crate::rows_file(src).ok_or_else(|| crate::error::options(format!("overlay_files: the overlay {source} has no rows")))?;
+    Ok((archive, crate::tiles::pmtiles::gzip_at(rows.as_bytes(), 9)))
+}
+
+/// One source for each hidden overlay (docs/design/tiling.md): the layers of each overlay in `own` move from the source `roads` to a vector source
+/// of the overlay's own name, whose tiles are its own archive (`pmtiles://<source>/{z}/{x}/{y}`). MapLibre asks for a source's tiles only while one of
+/// its layers shows, and MapLibre's MLT reader decodes every layer of a tile: a hidden overlay in `roads` cost every map move its decoding
+/// (noise-map, 63 hidden overlays: 67 % more worker time, 2026-11-24). The source has `tiles`, not `url`: a `url` asks for the archive's header
+/// when the style loads, which inflates every archive. `own`: the overlay sources that have an archive.
+fn own_sources(style: &mut Value, own: &[String]) {
+    let roads = style["sources"][crate::tiles::SOURCE].clone();
+    for k in own {
+        let mut v = json!({"type": "vector", "tiles": [format!("pmtiles://{k}/{{z}}/{{x}}/{{y}}")]});
+        for key in ["minzoom", "maxzoom", "encoding"] {
+            if !roads[key].is_null() {
+                v[key] = roads[key].clone();
+            }
+        }
+        style["sources"][k] = v;
+    }
+    for l in style["layers"].as_array_mut().into_iter().flatten() {
+        if let Some(k) = l["source-layer"].as_str().filter(|k| own.iter().any(|o| o == k)).map(String::from) {
+            l["source"] = k.into();
+        }
+    }
+}
+
+/// The caller's hidden overlays (rs.Overlay, not the base map's) with a source of their own are not in the page's starting style: their source and
+/// layers go into `roadstyle:overlay_layers` (`{order, sources: {source: {source, layers}}}`, `order` the ids of every layer of the style), and the
+/// dashboard adds them when the overlay shows and takes them away when it hides (overlays.js). MapLibre walks every layer of the style at each frame:
+/// noise-map's page, 1,215 hidden overlays (2,449 layers, 9 shown), could not pan or zoom (2026-11-25).
+fn lazy_layers(style: &mut Value, own: &[String]) {
+    let users: Vec<String> = style["metadata"]["roadstyle:controls"]["overlays"].as_array().into_iter().flatten().filter(|o| o["base_map"] != true)
+        .filter_map(|o| o["source"].as_str()).filter(|s| own.iter().any(|o| o == s)).map(String::from).collect();
+    if users.is_empty() {
+        return;
+    }
+    let Some(layers) = style["layers"].as_array_mut() else { return };
+    let order: Vec<Value> = layers.iter().map(|l| l["id"].clone()).collect();
+    let mut out = Map::new();
+    let mut keep = Vec::with_capacity(layers.len());
+    for mut l in layers.drain(..) {
+        match l["source"].as_str().filter(|s| users.iter().any(|u| u == s)).map(String::from) {
+            Some(s) => {
+                if let Some(o) = l.as_object_mut() {
+                    o.shift_remove("metadata");      // as the page's own layers (page_style)
+                }
+                let e = out.entry(s).or_insert_with(|| json!({"layers": []}));
+                e["layers"].as_array_mut().expect("a list").push(l);
+            }
+            None => keep.push(l),
+        }
+    }
+    *layers = keep;
+    for s in &users {
+        if let Some(def) = style["sources"].as_object_mut().and_then(|m| m.shift_remove(s)) {
+            out.entry(s.clone()).or_insert_with(|| json!({"layers": []}))["source"] = def;
+        }
+    }
+    style["metadata"]["roadstyle:overlay_layers"] = json!({"order": order, "sources": out});
+}
+
+/// The sources of the page's overlays (`roadstyle:controls.overlays`) that start hidden: every layer on the source has the visibility `none`. An overlay
+/// that shows at the start stays in `roads`: in a source of its own, each tile is one more worker task, and the 6 shown overlays of noise-map's page
+/// (the base map's) cost the tile worker 1.6 s more on the tour of `docs/design/tiling.md` (4.30 s against 2.65 s).
+fn overlay_sources(style: &Value) -> Vec<String> {
+    let layers = style["layers"].as_array().map(Vec::as_slice).unwrap_or_default();
+    let hidden = |k: &str| {
+        let mut on = layers.iter().filter(|l| l["source-layer"] == k || l["source"] == k).peekable();
+        on.peek().is_some() && on.all(|l| l["layout"]["visibility"] == "none")
+    };
+    style["metadata"]["roadstyle:controls"]["overlays"].as_array().into_iter().flatten().filter_map(|o| o["source"].as_str()).filter(|k| hidden(k))
+        .map(String::from).collect()
 }
 
 /// The arrows of a tiled page repeat along the slots (the page has no road to put one arrow on), one for each piece. They are thinned as the
@@ -754,6 +990,22 @@ fn k_cam<'a>(k: &'a PageKeys, name: &str) -> Option<&'a Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_hidden_overlay_with_tiles_has_its_own_source() {
+        let mut style = json!({"metadata": {"roadstyle:controls": {"overlays": [{"source": "ov0"}, {"source": "ov1"}]}},
+            "sources": {"roads": {"type": "vector", "url": "pmtiles://roads", "minzoom": 6, "maxzoom": 16, "encoding": "mlt"}},
+            "layers": [{"id": "r", "source": "roads", "source-layer": "simple"}, {"id": "a", "source": "roads", "source-layer": "ov0", "layout": {"visibility": "none"}},
+                       {"id": "b", "source": "roads", "source-layer": "ov1", "layout": {"visibility": "none"}},
+                       {"id": "c", "source": "roads", "source-layer": "ov2", "layout": {"visibility": "visible"}}]});
+        style["metadata"]["roadstyle:controls"]["overlays"].as_array_mut().unwrap().push(json!({"source": "ov2"}));
+        assert_eq!(overlay_sources(&style), ["ov0", "ov1"]);           // ov2 shows at the start: it stays in `roads`
+        // ov1 has no archive (no tile at any zoom): it stays in `roads`
+        own_sources(&mut style, &["ov0".into()]);
+        assert_eq!(style["sources"]["ov0"], json!({"type": "vector", "tiles": ["pmtiles://ov0/{z}/{x}/{y}"], "minzoom": 6, "maxzoom": 16, "encoding": "mlt"}));
+        let src: Vec<&str> = style["layers"].as_array().unwrap().iter().map(|l| l["source"].as_str().unwrap()).collect();
+        assert_eq!(src, ["roads", "ov0", "roads", "roads"]);
+    }
 
     #[test]
     fn a_key_goes_into_a_tile_url_as_basemaps_puts_it() {

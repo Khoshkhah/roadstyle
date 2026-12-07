@@ -131,9 +131,11 @@ def look(db, mode: str = "all", *, theme: str = "liberty", paths: str = "google"
 
 
 def _options(db, mode, theme, paths, levels, kwargs) -> dict:
-    """The look's options of a duckOSM map (`look`): the base map's, and the map options."""
+    """The look's options of a duckOSM map (`look`): the base map's, the map options and the user's own files (an own theme)."""
+    from ._engine import _own_files
+
     args = {**kwargs, **({"levels": levels} if levels is not None else {})}
-    return {"base_map": {"mode": mode, "theme": theme, "paths": paths, "place": Path(db).stem}, "args": args}
+    return {"base_map": {"mode": mode, "theme": theme, "paths": paths, "place": Path(db).stem}, "args": args, "files": _own_files()}
 
 
 def export_inline(db, mode: str = "all", *, theme: str = "liberty", paths: str = "google", layers: bool = True, levels: str = "stored",
@@ -152,21 +154,35 @@ def export_inline(db, mode: str = "all", *, theme: str = "liberty", paths: str =
 
 
 def page(db, mode: str = "all", *, theme: str = "liberty", paths: str = "google", layers=True, levels: str = "auto",
-         only: bool = False, interaction: dict = None, dashboard: bool = False, **kwargs):
+         only: bool = False, interaction: dict = None, dashboard: bool | dict = False, **kwargs):
     """mapstyle's ``render_map`` on the Rust engine: the page of the duckOSM file ``db`` (``read``, its roads in the style of ``mode``, the
     base map of ``features.*`` with ``layers``, the shared dashboard with the base map's controls: modes, kinds, each layer's clicks,
     tooltip and popup). ``interaction``: a layer's start ``{clickable, tooltip, popup}`` (e.g. ``{"landcover": {"clickable": True}}``).
     ``dashboard=False`` (the default) is the dashboard without a panel: the map and the toolbox (``template="dashboard"``, ``dashboard={"panel": None}``).
-    ``dashboard=True``: roadstyle's dashboard page, docked (``template="dashboard", layout="dock"``). ``kwargs``: render_edges' keywords (``basemap``, ``tiles``,
-    ``template``, ...). Gives a ``WebMap`` (``.save(path)``)."""
+    ``dashboard=True``: roadstyle's dashboard page, docked (``template="dashboard", layout="dock"``). ``dashboard={...}``: the dashboard of
+    ``render_dashboard`` (``{"panel": {"sections": [...], "width_px": 400}, "toolbar": {...}}``), for a page with its own panel.
+    ``kwargs``: render_edges' keywords, as ``render_dashboard`` takes them (``overlays``, ``boundary``, ``live_data``, ``page_script``,
+    ``color_options``, ``minzoom``, ``basemap``, ``tiles``, ``palette``, ...). Gives a ``WebMap`` (``.save(path)``)."""
     from . import render_web as rw
-    from ._engine import _warn, page_given, rust
+    from ._engine import _lazy_files, _lazy_stand_ins, _look_and_options, _warn, page_given, rust
+    from .render import vehicles_option
 
     if kwargs.get("planner"):
         raise ValueError("duckosm.page has no route planner yet: use mapstyle's render_map(planner=True)")
     roads, features, level_kw = read(db, mode, levels=levels, layers=layers, only=only)
+    inc, exc, links = kwargs.pop("include", None), kwargs.pop("exclude", None), kwargs.pop("match_links", True)
+    if inc is not None or exc is not None:          # render_edges' road classes (filter_edges), before the engine as render_page does
+        import pandas as pd
+
+        from .filters import filter_edges
+        keep = filter_edges(pd.DataFrame({"highway": roads.column("highway").to_pylist()}), inc, exc, match_links=links).index
+        roads = roads.take(keep.to_numpy())
+        if isinstance(level_kw, dict):              # the stored levels' check of these roads: a subset, as with only=True
+            from .levels_store import _hash
+            ids = roads.column("edge_id").to_numpy().astype("int64")
+            level_kw = {**level_kw, "edge_hash": _hash(ids), "n_edges": len(ids)}
     kw = {**kwargs, "state": "live", **({"interaction": interaction} if interaction else {})}
-    if dashboard:
+    if dashboard is True:
         import yaml
 
         from . import _assets
@@ -175,18 +191,27 @@ def page(db, mode: str = "all", *, theme: str = "liberty", paths: str = "google"
         # the panel shows the clicked road: no road hover tooltip
         kw = {"name": f"{Path(db).stem}: dashboard", "tooltip": None, "template": "dashboard", "layout": "dock",
               "color_options": {"Road class": {}, "Modes": {"color_by": "modes", "colors": colors}}, **kw}
+    elif dashboard:                                  # render_dashboard's dashboard: the page's own panel and toolbar
+        kw = {"template": "dashboard", "dashboard": dashboard, **kw}
     else:
         kw = {"template": "dashboard", "dashboard": {"panel": None}, **kw}
+    kw.setdefault("overlays_label", "Base map layers")   # the one switch of the base map's layers (the page's own overlays are not in it)
     if "ground" not in kw:
         kw["ground"] = ground(db)                    # the area's own ground when the file has one (the standard "The ground reference")
-    o = _options(db, mode, theme, paths, level_kw, kw)
-    lk = rust().resolve_look(json.dumps(o))
+    kw = vehicles_option(kw)                         # a SUMO run: its local files, roadstyle's vehicles module and the play bar
+    # the keywords as render_edges converts them (overlays, boundary, chart rows, palette, profile, settings), over the duckOSM base map
+    style = {k: kw.get(k) for k in ("palette", "profile", "settings")}
+    import shapely
+    first = shapely.from_wkb(roads.column("geometry")[0].as_py()) if roads.num_rows else None
+    kw, lazy = _lazy_stand_ins(kw, tuple(first.interpolate(0.5, normalized=True).coords[0]) if first is not None else (0.0, 0.0))
+    lk, o = _look_and_options({**kw, **({"levels": level_kw} if level_kw is not None else {})},
+                              base_map=_options(db, mode, theme, paths, None, {})["base_map"])
     # the look's base maps (blank, in the theme's land colour, and the switcher's), where the caller gives none: the keys that Python resolves
     page = json.loads(lk.part("base_map_page"))
-    given = page_given({**{k: page.get(k) for k in ("basemap", "basemaps")}, **kw}, lk=lk, args=o["args"])
-    html = rust().page_from(roads, lk, json.dumps(o), json.dumps(given), features)
+    given = page_given({**{k: page.get(k) for k in ("basemap", "basemaps")}, **kw}, **style, lk=lk, args=o["args"])
+    html, files, sources = rust().page_from(roads, lk, json.dumps(o), json.dumps(given), features)
     _warn()
-    return rw.WebMap(html)
+    return rw.WebMap(html, _lazy_files(lk, lazy, sources, dict(files), kw.get("tile_format")))
 
 
 def _with_modes(roads):
@@ -225,18 +250,19 @@ def base_map(mode: str = "all", *, theme: str = "liberty", paths: str = "google"
     """The base map's look of one choice (roadstyle-look's basemap.rs; mapstyle's mode_settings and styles): {"palette": the roads'
     palette name, "settings": its settings source, "features": the base map's part of the look (its layers, 3D heights, style and
     images), "map": the look's map options with the mode's, "page": the mode's page defaults}."""
-    from ._engine import rust
+    from ._engine import _own_files, rust
 
-    lk = rust().resolve_look(json.dumps({"base_map": {"mode": mode, "theme": theme, "paths": paths}}))
+    lk = rust().resolve_look(json.dumps({"base_map": {"mode": mode, "theme": theme, "paths": paths}, "files": _own_files()}))
     return {**{k: json.loads(lk.part(k)) for k in ("palette", "settings", "features", "map")}, "page": json.loads(lk.part("base_map_page"))}
 
 
 def theme(name: str = "osm"):
     """``(style, file, transform)`` of a base map's theme: osm_carto.yaml in the theme's colours, the theme file ({} for "osm") and its
-    transform (saturation, lighten), for ``recolor``."""
-    from ._engine import rust
+    transform (saturation, lighten), for ``recolor``. An own theme (./themes/<name>.yaml) is found as ``page`` finds it."""
+    from ._engine import _own_files, rust
 
-    style, file, transform = json.loads(rust().base_map_theme(name))
+    own = list(_own_files().get("themes", {}).items())
+    style, file, transform = json.loads(rust().base_map_theme(name, own))
     return style, file, tuple(transform)
 
 

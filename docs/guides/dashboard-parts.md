@@ -228,10 +228,38 @@ Each part has the same form: the live part, a box with **Use it for** and **From
 
 ??? info "Details"
 
+    - A tab is a text label, not a button. The selected tab has the accent color and a line under it. A thin line is under the whole row. A two-way switch has another look, so that a reader can see which one changes the pane.
     - `rs-count` is a count after the words of a tab. Add `err` or `warn` only when the count needs attention.
     - A click or the left and right keys select a tab. The selected button has `on` and `aria-selected="true"`.
     - The panes are the siblings of the `nav` with `data-pane`. Only the selected one shows.
     - `tabs.select("b", true)` selects with no call of `onChange`. `tabs.current()` gives the selected tab.
+
+#### The options of a tab row
+
+Each option is an attribute of the `nav`. All are off by default. `rs.tabs.use(nav, onChange, {icons, fill, tint})` sets the same attributes.
+
+| Attribute | What it does |
+|---|---|
+| `data-icons` | An icon before each label. A tab gives the name of an icon in `data-icon`, or its own `<svg>` as its first child. |
+| `data-icons="top"` | The icon over a smaller label. Use it on a phone or in a narrow panel. |
+| `data-fill` | The tabs share the width of the row, with the labels in the center. A label that does not fit keeps its own width. |
+| `data-tint` | A tint of the accent behind the selected tab. |
+
+The icons of `data-icon`: `car`, `gauge`, `volume`, `chart`, `clock`, `map`, `list`, `info`, `road`, `building` (`rs.tabs.icons`). An unknown name is an error that gives the names.
+
+<iframe class="rs-live" src="../../parts/gallery.html?part=tabs-icons" title="Tabs with icons, live" loading="lazy"></iframe>
+
+<iframe class="rs-live" src="../../parts/gallery.html?part=tabs-fill" title="Tabs that fill the row, with a tint, live" loading="lazy"></iframe>
+
+<iframe class="rs-live" src="../../parts/gallery.html?part=tabs-top" title="Tabs with the icon over the label, live" loading="lazy"></iframe>
+
+```html
+<nav class="rs-tabs" data-icons data-fill>
+  <button class="rs-tab on" data-tab="flow" data-icon="car">Traffic flow</button>
+  <button class="rs-tab" data-tab="speed" data-icon="gauge">Speed</button>
+  <button class="rs-tab" data-tab="noise" data-icon="volume">Noise</button>
+</nav>
+```
 
 ### An editor in the panel { .rs-part }
 
@@ -661,11 +689,16 @@ Each part has the same form: the live part, a box with **Use it for** and **From
     rs.slider(document.getElementById("speed"), {label: "Speed limit", min: 0, max: 130, step: 10, value: 50, unit: "km/h",
                                                    onInput: v => preview(v), onChange: v => apply(v)});
     rs.slider(document.getElementById("flow"), {label: "Flow", min: 0, max: 2000, step: 50, value: [300, 1200], unit: "veh/h"});   // two handles
+    const HEIGHTS = [1.5, 4, 7, 10, 13, 16, 19, 22, 25];
+    rs.slider(document.getElementById("height"), {label: "Height above the ground", min: 0, max: 8, value: 1,
+                                                    format: i => HEIGHTS[i] + " m", onChange: i => showHeight(HEIGHTS[i])});   // 9 steps: a label at each
     ```
 
 ??? info "Details"
 
     - The value is at the right of the label. `onInput` comes while the handle moves, `onChange` at the release. With `value: [a, b]` the slider has two handles, and they do not cross. `format(v)` gives the text of a value (default: the value and the unit). It is the browser's range input, so the arrow keys, Home and End work. It gives `{value(), set(v, quiet)}`.
+    - A press on the track (a click, a pen or a finger) moves the handle to the step there; the handle then follows the pointer until the release. With two handles, the nearest one moves. `onChange` comes one time, at the release, and only when the value changed.
+    - A slider of 12 steps or fewer has a small mark at each step, with its `format` label under the track. The label of the value is in the accent colour. A press on a label selects its step. `ticks: false` takes the marks away.
 
 ### A number field { .rs-part }
 
@@ -942,7 +975,7 @@ Each part has the same form: the live part, a box with **Use it for** and **From
 
 <iframe class="rs-live" src="../../parts/gallery.html?part=chart" title="A chart, live" loading="lazy"></iframe>
 
-**Use it for:** a chart of rows: bar, line, histogram, scatter or pie.<br>
+**Use it for:** a chart of rows: bar, line, histogram, scatter, pie or heatmap.<br>
 **From Python:** yes
 { .rs-facts }
 
@@ -971,10 +1004,43 @@ Each part has the same form: the live part, a box with **Use it for** and **From
     | `histogram` | a number column | none | the rows in 20 equal ranges |
     | `scatter` | a number column | a number column | one point for each row, at most 5000 |
     | `pie` | labels | one number column of 0 or more | at most 6 slices; the rest is "Other" |
+    | `heatmap` | the columns of the grid | the rows of the grid (one column) | one cell for each row, coloured by the class of `z` |
 
     - The series colours are `--rs-chart-1` to `--rs-chart-8`, checked for colour vision deficiency in both themes.
     - `title` (or `false`), `count`, `small`, `head`; `set(change)`, `spec()`, `svg()`, `destroy()`.
     - The pointer on a mark shows its values. A click calls `onPick(row)`.
+    - The legend of a line or a bar of two or more series is a filter: a click on a series (or Enter) hides it, and a second click shows it. The last series stays. The series keep their colours, and the y axis fits the series that show.
+    - `y_range` (line, bar): `"data"` fits the y axis to the values (a line only; a bar always starts at 0). `[lo, hi]` makes the y axis cover at least `lo` to `hi` (`null`: that end fits the values). The axis always covers every value, and its ends are nice ticks. With no `y_range`, the axis starts at 0.
+
+    **A heatmap**
+
+    A heatmap is a grid of cells: a column for each value of `x`, a row for each value of `y`. Each row of the data is one cell, and `z` is its number. A cell has the colour of the class of its value. A `null` value has no cell.
+
+    ```js
+    rs.chart(el, {kind: "heatmap", x: "place", y: "height", z: "dB", group: "wall",
+      columns: [{name: "place", type: "BIGINT"}, {name: "height", type: "DOUBLE"}, {name: "wall", type: "VARCHAR"}, {name: "dB", type: "DOUBLE"}],
+      rows: [[0, 1.5, "front · S", 62.4], [0, 4.5, "front · S", 61.8] /* , ... */],
+      breaks: [45, 50, 55, 60, 65, 70, 75],
+      colors: ["#cfe8c8", "#9fd28f", "#e6e36b", "#f5c242", "#ef8f3a", "#e2522f", "#b8262b", "#6e1a1f"],
+      mark: [{x: 12, y: 4.5}], onPick: (i) => console.log("row", i)});
+    ```
+
+    | Option | Default | What it is |
+    |---|---|---|
+    | `z` | (necessary) | The number column of the cells |
+    | `group` | none | A column that puts the columns of the grid in groups. Each group has a gap before it and its name under it |
+    | `breaks` | 5 classes of the values | The class limits, in ascending order. A value `v` is in class `n`, where `n` is the number of limits that are `v` or less |
+    | `colors` | the first chart colour, from light to full | One colour for each class: one more colour than `breaks` |
+    | `mark` | none | A frame on a cell `{x, y}`, a column `{x}` or a row `{y}`, or a list of them. With `group`, `{x, group}` is the column of that group |
+
+    - Numbers go in order: the columns from left to right, the rows from the bottom up. Text goes in the order of the rows.
+    - A cell is a tile with a small gap and round corners. A tile of 8 px or more has a thin grey edge, so a pale class stays apart from a light card. A cell shows its value when the value fits in the cell. The pointer on a cell shows its row, its column and its value.
+    - The legend is one bar of the class colours, with the limits under the joins and the name of `z` at its end.
+    - The name of `y` is over the row labels, and it can be wider than them. With more than 6 rows, every second row has a label. The name of `x` is under the column labels.
+    - With `group`, there are no column labels (the values of `x` in a group are often only an order). Each group has a line under its columns and its name under the line, on one of two lines. When the name does not fit, the group shows the last part of its name (`NE` of `front · NE`).
+    - A marked column or row has a light band behind it and its label in a dark tag. A marked cell has a ring in the text colour.
+    - The gap between groups is a third of a column, from 2 px to 8 px. The grid fits its box first: the columns get narrower (to 3 px). Only a grid that is wider than that scrolls to the side, and the row labels stay. A row is at least 10 px high.
+    - A click on a cell calls `onPick(row)`. To move the frame to the cell, call `set({mark: ...})`.
 
     **A chart card from Python**
 
@@ -999,15 +1065,17 @@ Each part has the same form: the live part, a box with **Use it for** and **From
 
     | Option | Default | What it is |
     |---|---|---|
-    | `kind` | (necessary) | `bar`, `line`, `histogram`, `scatter` or `pie` |
-    | `x` | (necessary) | A column: the groups (bar, pie), the order (line), the numbers (histogram, scatter) |
-    | `y` | none | A number column, or a list of up to 3 (bar, line). None: the count of rows. A histogram has no `y`. A scatter needs one |
+    | `kind` | (necessary) | `bar`, `line`, `histogram`, `scatter`, `pie` or `heatmap` |
+    | `x` | (necessary) | A column: the groups (bar, pie), the order (line), the numbers (histogram, scatter), the columns of the grid (heatmap) |
+    | `y` | none | A number column, or a list of up to 3 (bar, line). None: the count of rows. A histogram has no `y`. A scatter needs one. A heatmap needs one column: the rows of its grid |
     | `agg` | `"sum"` | How the rows of one value of `x` join: `sum`, `mean`, `min`, `max` or `count` |
     | `scale` | `1` | A factor for the values of `y` (`0.001`: metres to km) |
     | `data` | none: the map's roads | Your own rows. Python: a pandas DataFrame, a GeoDataFrame (its geometry is not used) or a list of dicts. JavaScript: `{columns, rows}` or a list of objects. The rows are written into the page |
     | `title` | the card's `label` | The title of the chart. A card with a `label` shows no second title |
     | `height` | `220` | The height of the chart in pixels (80 or more) |
     | `follow` | `false` | The map's roads only: `true` draws the chart again for the roads that the map shows now |
+    | `y_range` | none: from 0 | Line, bar: `"data"` (a line only) or `[lo, hi]`, as for `rs.chart` |
+    | `z`, `group`, `breaks`, `colors`, `mark` | | Heatmap only, as for `rs.chart`. A heatmap needs `data` (one row for each cell) |
 
     The section has the keys of each card: `label`, `fold`, `note`, `background`, `after` and `before` ([Dashboards](dashboards.md#the-panel-starts-empty)).
 
@@ -1027,6 +1095,7 @@ Each part has the same form: the live part, a box with **Use it for** and **From
     **A click**
 
     - **The map's roads.** A click on a bar, a slice or a point lights its roads on the map, in the colour of the mark (the highlight set `chart`). A second click on the same mark ends the light. A click on another mark moves the light.
+    - **A heatmap.** A click on a cell sends `rs:chartpick` with the values of its row (`{hour: 8, height: 4.5, dB: 61.2}`), and puts a frame on the cell. The frames of a column or a row of `mark` stay.
     - **Your own rows.** A click sends the event `rs:chartpick` with `{id, row, rows}`: the id of the section, the values of the mark (`{hour: 7, vehicles: 820}`) and the indices of the rows of `data` in it. A page can act on it:
 
     ```js
@@ -1041,6 +1110,7 @@ Each part has the same form: the live part, a box with **Use it for** and **From
     - `y` for a histogram, no `y` for a scatter, more than one `y` for a pie or a scatter, or more than 3;
     - a column of `x` or `y` that is not in `data`;
     - `follow` with `data`;
+    - a heatmap with no `y`, `z` or `data`; `breaks` that do not go up; `colors` that are not one more than `breaks`; `z`, `group`, `breaks`, `colors` or `mark` on another kind; `y_range` on a kind that is not a line or a bar;
     - `chart` on a section that is not `part: "chart"`, or `part: "chart"` with no `chart`.
 
 ??? info "One chart of each kind"
@@ -1317,7 +1387,7 @@ Each part has the same form: the live part, a box with **Use it for** and **From
 
 ??? info "Details"
 
-    - They go in a tab or a button. On a filled tab or button, the badge is a darker teal with white text.
+    - They go in a tab or a button. On a filled button, the badge is a darker teal with white text. In a selected tab, it is the accent's tint.
 
 ## Help and hints { .rs-group }
 

@@ -17,7 +17,14 @@ __DASHBOARD_JS__
 const style = __STYLE__;
 // the options of rsDashboard, and the page's camera (center, pitch, bearing, max_pitch, bounds)
 const RS_OPTIONS = __RS_OPTIONS__, cam = RS_OPTIONS.camera;
-const map = new maplibregl.Map({container:"map", style:style, center:cam.center, zoom:13,
+// Tiles are decoded in up to 4 workers. MapLibre's default is 1 worker outside Safari: on a large area (Vancouver, 139k roads) the
+// tiles of the first view then came one after the other, ~0.7 s each (2026-12-07).
+maplibregl.setWorkerCount(Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 2) / 2))));
+// The map starts at the area's own bounds. It started at zoom 13 and the "load" fit below moved it: the tiles of that first view were
+// all loaded and then thrown away, which doubled the time to the first map (20.8 s -> 6.8 s on Vancouver, with the 4 workers).
+const _pad0 = (()=>{ try{ return window.rsFreePad ? window.rsFreePad() : 30; }catch(e){ return 30; } })();
+const map = new maplibregl.Map({container:"map", style:style,
+  ...(cam.bounds ? {bounds:cam.bounds, fitBoundsOptions:{padding:_pad0}} : {center:cam.center, zoom:13}),
   pitch:cam.pitch, bearing:cam.bearing, maxPitch:cam.max_pitch,
   attributionControl:{compact:true}});
 // One tile zoom on the whole screen. In a tilted view MapLibre loads the near tiles at a higher zoom than the far ones. A width that

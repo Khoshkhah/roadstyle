@@ -6,17 +6,13 @@
 
 use serde_json::Value;
 
-/// The live width's largest factor (a page's `rs.setData(rows, {widthBy, widthRange})`: the dashboard's widthRange default is [1, 3]):
-/// a stroke whose width reads a feature state can be this many times wider.
-pub const LIVE_WIDTH_MAX: f64 = 3.0;
-
 /// The last zoom that MapLibre draws.
 const MAP_MAX_ZOOM: f64 = 24.0;
 
 /// The buffer of each tile zoom 0 to `max_zoom`, in px of the tile: the widest reach of a line or circle layer at the map zooms that
-/// draw a tile of that zoom, plus 1 px (the line's smoothing). `live`: the factor of a width that reads a feature state (LIVE_WIDTH_MAX).
+/// draw a tile of that zoom, plus 1 px (the line's smoothing).
 /// `fallback`: the buffer (px) of a zoom where a layer's reach cannot be bounded (an expression that this does not read).
-pub fn buffers_px(layers: &[Value], max_zoom: u32, live: f64, fallback: f64) -> Vec<f64> {
+pub fn buffers_px(layers: &[Value], max_zoom: u32, fallback: f64) -> Vec<f64> {
     (0..=max_zoom).map(|z| {
         let top = if z < max_zoom { z as f64 + 1.0 } else { MAP_MAX_ZOOM };
         let steps = ((top - z as f64) * 16.0).ceil() as usize;
@@ -24,7 +20,7 @@ pub fn buffers_px(layers: &[Value], max_zoom: u32, live: f64, fallback: f64) -> 
         for k in 0..=steps {
             let zz = z as f64 + (top - z as f64) * k as f64 / steps as f64;
             for l in layers {
-                match reach(l, zz, live) {
+                match reach(l, zz) {
                     Some(px) => need = need.max(px / 2f64.powf(zz - z as f64)),
                     None => return fallback,
                 }
@@ -37,13 +33,13 @@ pub fn buffers_px(layers: &[Value], max_zoom: u32, live: f64, fallback: f64) -> 
 /// The reach of a layer's stroke from its line or point at the map zoom `z`, in px: 0 for a layer with no stroke or that the zoom does
 /// not draw (and for the labels and arrows: the `slots`, a source or a tiled style's source layer, go whole into the tiles, and a
 /// symbol is placed by its anchor).
-fn reach(l: &Value, z: f64, live: f64) -> Option<f64> {
+fn reach(l: &Value, z: f64) -> Option<f64> {
     let drawn = l["minzoom"].as_f64().is_none_or(|m| z >= m) && l["maxzoom"].as_f64().is_none_or(|m| z < m);
     if !drawn || l["source"] == "slots" || l["source-layer"] == "slots" {
         return Some(0.0);
     }
     let p = &l["paint"];
-    let ub = |k: &str, none: f64| if p[k].is_null() { Some(none) } else { bound(&p[k], z, live) };
+    let ub = |k: &str, none: f64| if p[k].is_null() { Some(none) } else { bound(&p[k], z) };
     match l["type"].as_str() {
         Some("line") => {
             let (w, gap) = (ub("line-width", 1.0)?, ub("line-gap-width", 0.0)?);
@@ -55,21 +51,20 @@ fn reach(l: &Value, z: f64, live: f64) -> Option<f64> {
 }
 
 /// An upper bound of the absolute value of the expression `e` at the zoom `z` for every feature, or None when it cannot be bounded.
-fn bound(e: &Value, z: f64, live: f64) -> Option<f64> {
+fn bound(e: &Value, z: f64) -> Option<f64> {
     let a = match e {
         Value::Number(n) => return n.as_f64().map(f64::abs),
         Value::Array(a) => a,
         _ => return None,
     };
-    let b = |e: &Value| bound(e, z, live);
+    let b = |e: &Value| bound(e, z);
     let max = |es: &mut dyn Iterator<Item = &Value>| es.map(b).try_fold(0.0f64, |m, x| x.map(|x| m.max(x)));
     match a.first()?.as_str()? {
         "literal" => match &a[1] {
             Value::Array(xs) => xs.iter().try_fold(0.0f64, |m, x| x.as_f64().map(|x| m.max(x.abs()))),
-            x => bound(x, z, live),
+            x => bound(x, z),
         },
         "zoom" => Some(z),
-        "feature-state" => Some(live),
         "at" => b(a.get(2)?),
         "let" => b(a.last()?),      // a variable is only read as the index of an `at`, which the bound does not use
         "abs" => b(a.get(1)?),
@@ -130,25 +125,25 @@ mod tests {
     #[test]
     fn the_bound_of_a_width_table_is_its_largest_value() {
         let w = json!(["let", "row", ["get", "i"], ["interpolate", ["linear"], ["zoom"], 12, ["*", ["at", ["var", "row"], ["literal", [1, 4]]], 2], 18, ["at", ["var", "row"], ["literal", [3, 5]]]]]);
-        assert_eq!(bound(&w, 12.0, 3.0), Some(8.0));
-        assert_eq!(bound(&w, 18.0, 3.0), Some(5.0));
+        assert_eq!(bound(&w, 12.0), Some(8.0));
+        assert_eq!(bound(&w, 18.0), Some(5.0));
     }
 
     #[test]
     fn the_bound_of_a_road_width() {
-        let w = json!(["*", ["interpolate", ["linear"], ["zoom"], 12, ["match", ["get", "highway"], "primary", 4, 2], 18, ["at", ["get", "i"], ["literal", [10, 20]]]],
-                       ["coalesce", ["feature-state", "rs_w"], 1]]);
-        assert_eq!(bound(&w, 12.0, 3.0), Some(12.0));
-        assert_eq!(bound(&w, 15.0, 1.0), Some(12.0));      // halfway from 4 to 20
-        assert_eq!(bound(&w, 20.0, 1.0), Some(20.0));      // after the last stop
-        assert_eq!(bound(&json!(["get", "w"]), 15.0, 1.0), None);
+        let w = json!(["interpolate", ["linear"], ["zoom"], 12, ["match", ["get", "highway"], "primary", 4, 2], 18, ["at", ["get", "i"], ["literal", [10, 20]]]]);
+        assert_eq!(bound(&w, 12.0), Some(4.0));
+        assert_eq!(bound(&w, 15.0), Some(12.0));      // halfway from 4 to 20
+        assert_eq!(bound(&w, 20.0), Some(20.0));      // after the last stop
+        assert_eq!(bound(&json!(["get", "w"]), 15.0), None);
+        assert_eq!(bound(&json!(["feature-state", "x"]), 15.0), None, "a feature state can be any value");
     }
 
     #[test]
     fn a_tile_has_the_buffer_of_its_widest_stroke() {
         // a road 2 px wide to z13, then wider up to 40 px at z18 (and after it, MapLibre keeps the last stop)
         let layers = [json!({"type": "line", "source": "simple", "paint": {"line-width": ["interpolate", ["linear"], ["zoom"], 13, 2, 18, 40]}})];
-        let b = buffers_px(&layers, 18, LIVE_WIDTH_MAX, 80.0);
+        let b = buffers_px(&layers, 18, 80.0);
         // the thin roads of zooms 11 to 12 (up to z13): far less than the old 10 px (80 units of 512 px tiles)
         assert!(b[11] <= 2.0 + 1e-9 && b[12] <= 2.0 + 1e-9, "{:?}", &b[11..13]);
         assert!(b[13] < 10.0, "z13 {}", b[13]);
@@ -156,6 +151,6 @@ mod tests {
         assert!((b[18] - 21.0).abs() < 1e-9, "z18 {}", b[18]);
         // an expression that cannot be bounded: the look's buffer
         let unknown = [json!({"type": "line", "source": "simple", "paint": {"line-width": ["get", "w"]}})];
-        assert_eq!(buffers_px(&unknown, 18, LIVE_WIDTH_MAX, 80.0), vec![80.0; 19]);
+        assert_eq!(buffers_px(&unknown, 18, 80.0), vec![80.0; 19]);
     }
 }

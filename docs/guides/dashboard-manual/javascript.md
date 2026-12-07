@@ -308,7 +308,6 @@ Push **Run** under a block: a large window opens with the map and the change on 
     | `colorBy` | the column that gives the colour: a number goes in one of `classes` sets, a text gets one colour for each value |
     | `classes` | the number of sets for a number, default 7. `classes: 0`, or a `vmin` or `vmax`, gives a smooth ramp from `vmin` to `vmax` (the range of the data when you leave them out) |
     | `breaks` | your own cut points, for example `[200, 800]` gives 3 sets. The same colours then mean the same numbers on every day |
-    | `widthBy`, `widthRange` | a column that gives a **factor** of the drawn width (from `widthRange[0]` to `widthRange[1]`, default `[1, 3]`). Do not use it for numbers like the flow: the two carriageways of a street have the same width, and the factor makes one cover the other. Show the flow in the colour |
     | `ramp`, `stepped` | your own list of colours (the default is `data.live_ramp` of the palette); `stepped: true` takes the nearest colour of a smooth ramp, with hard edges |
     | `nodata` | the colour of a road with no row (default: the page's no-data colour) |
     | `key` | the column that names the road (default `edge_id`; `"row"` for the number of the road's row) |

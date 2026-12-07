@@ -835,12 +835,6 @@ _TWIN_KW = dict(backend="web", casing_start_col="cs", casing_level_col="cm", cas
                 cap_start_col="cap_s", cap_end_col="cap_e", head_m=5.0)
 
 
-def _bare(e):
-    """A zoom curve without the width factor of N8 in its stops (each ``["*", stop, rs_w]``: no feature state set, the factor is 1)."""
-    from roadstyle.render_web import _RS_W
-    return [x[1] if isinstance(x, list) and len(x) == 3 and x[0] == "*" and x[2] == _RS_W else x for x in e] if isinstance(e, list) else e
-
-
 def _num(e, p):
     """A width or offset stop on a feature's properties (+, * and what render_web._ev reads; no feature state set)."""
     from roadstyle.render_web import _ev

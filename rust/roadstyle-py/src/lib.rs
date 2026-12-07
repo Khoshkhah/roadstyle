@@ -179,7 +179,7 @@ impl Tiler {
         let buffers = match &padded {
             Some((layers, fallback)) => {
                 let layers: Vec<serde_json::Value> = serde_json::from_str(layers).map_err(|e| PyValueError::new_err(format!("layers: {e}")))?;
-                Some(roadstyle::tiles::buffer::buffers_px(&layers, z1, roadstyle::tiles::buffer::LIVE_WIDTH_MAX, *fallback))
+                Some(roadstyle::tiles::buffer::buffers_px(&layers, z1, *fallback))
             }
             None => None,
         };
@@ -418,14 +418,18 @@ fn page_of_json(style: String, page: String, parts: String, pmtiles: Option<Vec<
     roadstyle::page::page_of_json(&style, &page, &parts, pmtiles.as_deref()).map_err(py_err)
 }
 
-/// page_from(roads, look, options, given) -> str: the page of the roads (an Arrow table) in one call (roadstyle::page_options), as
+/// The files next to a page: (the path relative to the page, the bytes).
+type PageFiles = Vec<(String, Py<pyo3::types::PyBytes>)>;
+
+/// page_from(roads, look, options, given) -> (str, [(path, bytes)]): the page of the roads (an Arrow table) in one call (roadstyle::page_options), as
 /// render_edges(backend="web"). `options`: the look's options (JSON text: palette, profile, settings, features, files), which a view's
 /// palette resolves again; `given`: the caller's values over the look's args (JSON text: basemap and basemaps as resolved entries,
 /// api_key, street_view_key); `features`: a duckOSM map's base map (an Arrow table). MapLibre stays a placeholder (WebMap puts it in).
+/// The files go next to the page (`lazy_overlays=True`; none else): their paths are relative to the page.
 #[pyfunction]
 #[pyo3(signature = (roads, look, options, given, features=None))]
 fn page_from(py: Python<'_>, roads: &Bound<'_, PyAny>, look: PyRef<'_, PyLook>, options: String, given: String, features: Option<&Bound<'_, PyAny>>)
-             -> PyResult<String> {
+             -> PyResult<(String, PageFiles, Vec<String>)> {
     let options: roadstyle::look::Options = serde_json::from_str(&options).map_err(|e| PyValueError::new_err(format!("options: {e}")))?;
     let given: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&given).map_err(|e| PyValueError::new_err(format!("given: {e}")))?;
     let (look, roads, features) = (&look.0, stream(roads)?, features.map(stream).transpose()?);
@@ -437,7 +441,19 @@ fn page_from(py: Python<'_>, roads: &Bound<'_, PyAny>, look: PyRef<'_, PyLook>, 
     })
         .map_err(py_err)?;
     warned(&page.warnings);
-    Ok(page.html)
+    let files = page.files.iter().map(|(p, b)| (p.clone(), pyo3::types::PyBytes::new(py, b).unbind())).collect();
+    Ok((page.html, files, page.overlay_sources))
+}
+
+/// overlay_files(look, source, tile_format=None) -> (archive, rows): the files of one hidden overlay of a page with lazy_overlays=True
+/// (roadstyle::page_options::overlay_files): its PMTiles archive and its gzipped rows, with its tile layer named `source`. `look`: the page's look
+/// with this overlay as its one overlay.
+#[pyfunction]
+#[pyo3(signature = (look, source, tile_format=None))]
+fn overlay_files(py: Python<'_>, look: PyRef<'_, PyLook>, source: String, tile_format: Option<String>) -> PyResult<(Py<pyo3::types::PyBytes>, Py<pyo3::types::PyBytes>)> {
+    let look = &look.0;
+    let (a, r) = py.detach(|| roadstyle::page_options::overlay_files(look, &source, tile_format.as_deref())).map_err(py_err)?;
+    Ok((pyo3::types::PyBytes::new(py, &a).unbind(), pyo3::types::PyBytes::new(py, &r).unbind()))
 }
 
 /// page_key_defaults() -> str: the defaults of the keywords that only the page reads (JSON text), which page_from takes for a keyword that
@@ -480,11 +496,13 @@ fn make_area(py: Python<'_>, edges: &Bound<'_, PyAny>, folder: String, id_col: S
     }).map_err(|e: roadstyle::Error| py_err(e))
 }
 
-/// base_map_theme(theme) -> str: a base map's theme (roadstyle-look's basemap::load_theme) as JSON text: [osm_carto.yaml in the theme's
-/// colours, the theme file itself, [saturation, lighten] of its transform]. An unknown theme is a ValueError that names the themes.
+/// base_map_theme(theme, own=[]) -> str: a base map's theme (roadstyle-look's basemap::load_theme) as JSON text: [osm_carto.yaml in the
+/// theme's colours, the theme file itself, [saturation, lighten] of its transform]. `own`: the user's own themes, (name, text). An unknown
+/// theme is a ValueError that names the themes.
 #[pyfunction]
-fn base_map_theme(theme: &str) -> PyResult<String> {
-    let (style, file, (s, l)) = roadstyle::look::basemap::load_theme(theme).map_err(|e| PyValueError::new_err(e.to_string()))?;
+#[pyo3(signature = (theme, own=Vec::new()))]
+fn base_map_theme(theme: &str, own: Vec<(String, String)>) -> PyResult<String> {
+    let (style, file, (s, l)) = roadstyle::look::basemap::load_theme(theme, &own).map_err(|e| PyValueError::new_err(e.to_string()))?;
     Ok(serde_json::json!([style, file, [s, l]]).to_string())
 }
 
@@ -668,6 +686,7 @@ fn _rust(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(given_of, m)?)?;
     m.add_function(wrap_pyfunction!(page_of_json, m)?)?;
     m.add_function(wrap_pyfunction!(page_from, m)?)?;
+    m.add_function(wrap_pyfunction!(overlay_files, m)?)?;
     m.add_function(wrap_pyfunction!(page_key_defaults, m)?)?;
     m.add_function(wrap_pyfunction!(template_keys, m)?)?;
     m.add_function(wrap_pyfunction!(export_look, m)?)?;

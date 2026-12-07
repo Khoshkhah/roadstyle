@@ -26,10 +26,11 @@ palette.
 | `placement` | `"under"` the roads (for zones) or `"over"` them (for points). The default is `"over"`. |
 | `color`, `opacity`, `outline`, `radius`, `width` | one style for the whole layer. A colour is a text: `"#d32f2f"`, `"red"`, `"rgba(0,0,0,.5)"`. |
 | `color_col` | the property with a CSS colour for each feature. A feature with no value gets `color`. |
+| `height_col`, `base_col` | polygons in 3D: the property with each feature's height in metres, and the one with its base. See [Your own 3D buildings](#your-own-3d-buildings). |
 | `label` | the name of the layer in the **Layers** box |
 | `popup` | the fields that show when you click a feature. `None` shows all fields. `[]` makes the layer not clickable. |
 | `tooltip` | the fields that show under the pointer |
-| `visible` | `False` starts the layer switched off |
+| `visible` | `False` starts the layer switched off. An overlay that starts hidden loads no tiles until it shows, so a page can have many of them (one per height or view) and show one at a time with `rs.setOverlay` |
 
 A MapLibre expression in place of a colour (`["get", "colour"]`) is an error: use `color_col`.
 
@@ -40,9 +41,86 @@ are in the base map box and the legend box of the toolbox ([Layout and toolbox](
 `rsSetOverlay("Zones", false)` hides a layer, by its label or its index ([JavaScript API](../reference/javascript.md)).
 
 A click goes to the layer on top: first an `"over"` overlay, then the roads, then an `"under"` overlay only where the click misses all
-roads. So you can still select a road in a clickable zone. Its popup also lists the zones under the click.
+roads. So you can still select a road in a clickable zone. Its popup also lists the zones under the click. A tunnel is under the
+ground: an `"under"` overlay over it (a building, a zone) gets the hover and the click there. While the 3D buildings show, their 3D
+layer is on top, and the click goes to the building that the pointer is on. The hover follows the same order.
 
 Overlays work only on the web backend (the default).
+
+## Your own 3D buildings
+
+Give `height_col=` to an overlay of polygons, and the overlay becomes the page's own 3D buildings. Use it when your page has its own
+heights, for example the blocks of a noise model: a building's outline and its parts, each part with its own height.
+
+```python
+blocks = gpd.read_parquet("blocks.parquet")          # polygons, any CRS
+rs.duckosm.page(db, layers=["buildings"], overlays=[
+    rs.Overlay(blocks, label="Blocks", height_col="HEIGHT_M", base_col="BASE_M", color="#c9b8a6", popup=["HEIGHT_M"]),
+]).save("page.html")
+```
+
+- `height_col` is the top of each block in metres above the ground. Each feature must have a number of 0 or more: a feature with no
+  height is an error, so that no block is drawn flat by mistake.
+- `base_col` is the bottom of a block in metres (a part on a roof). With no `base_col`, or a null value, the block starts on the ground.
+- The toolbox's buildings button shows the blocks in 3D. The flat footprints show at all times, as for a fill overlay.
+- While the blocks show, the 3D buildings of the base map and of a vector base map are not drawn. The base map's footprints and their
+  clicks stay. If you hide the blocks in the legend box, the base map's 3D buildings come back.
+- With the 3D terrain on, each block stands on the page's ground.
+- The *3D buildings opacity* slider and `buildings_opacity=` change the blocks too. Their start opacity is `overlays.extrude_opacity` of
+  the profile (0.9).
+- Not with `edge_col`: an overlay on the streets cannot be in 3D.
+
+## Many hidden overlays: keep their data out of the page
+
+A page that has many hidden overlays (for example, one for each height or view) holds the data of all of them, and the HTML file
+becomes large. With `lazy_overlays=True`, the data of each overlay that starts hidden goes into files next to the page: its vector
+tiles (a PMTiles archive) and its rows. While an overlay shows, the map reads only the tiles of the view. The page reads the rows of
+an overlay that has a popup, a click or a hover tooltip the first time that the overlay shows. It reads the rows of another overlay
+(`popup=[]`, no tooltip) only at the first `rsQuery`, `rsGetProps` or `rsFocus` on it. That call answers from the rows that the page
+has (none at first), and the event `rs:overlayrows` tells when the rows are in. The page's own tiles (the roads, the base map and the boundary) also go into a file there
+(`rs-files/roads-<hash>.pmtiles`), so the HTML file holds no tiles at all and the map reads only the tiles of the view:
+
+```python
+m = rs.render_dashboard(edges, overlays=[rs.Overlay(walls, label="Walls 4 m", visible=False), ...], lazy_overlays=True)
+m.save("site/noise.html")        # writes noise.html and the folder site/rs-files/
+```
+
+- Use `m.save(path)`. If you write `m.html` yourself, also write each file of `m.files` (`{path relative to the page: bytes}`).
+- Serve the page and the folder `rs-files/` from a web server that answers HTTP range requests (nginx, Apache, GitHub Pages, a cloud
+  bucket). Python's `python -m http.server` does not, and the map then shows an error in the console. A browser does not read the files
+  of a page that you open from the disk.
+- Each file name has a hash of its data. Two pages in one folder do not overwrite the files of the other. When you build the page again,
+  delete the old folder `rs-files/` first, or the old files stay.
+- The popup, `color_col`, the legend list and `rs:select` of the overlay work as before. `rsQuery` finds the features of a hidden
+  overlay only after the overlay showed one time.
+- The page must be tiled (`tiles=True`, the default). An overlay that shows at the start stays in the page.
+
+### Read the data of each overlay only when its files are written
+
+With `lazy_overlays=True`, roadstyle makes the files of the hidden overlays one at a time: the page has a small stand-in of each hidden overlay,
+and roadstyle tiles one overlay, writes its files and frees its tiles before the next. So the memory of the build is about the data that you give,
+not a copy of all of it.
+
+The data that you give can also be larger than the memory. Then give `data=` as a function that gives the overlay's data, and `kind=`:
+
+```python
+table = pq.read_table("noise_surface.parquet").sort_by([("DGROUP", "ascending"), ("HEIGHT_M", "ascending")])   # read one time, as Arrow
+def part(a, b):
+    return lambda: gpd.GeoDataFrame.from_arrow(table.slice(a, b - a))      # a GeoDataFrame only while roadstyle writes this overlay
+overlays = [rs.Overlay(part(a, b), kind="fill", color_col="COLOR", label=..., visible=False) for a, b in groups]
+m = rs.duckosm.page(db, overlays=overlays, lazy_overlays=True)
+```
+
+- Roadstyle calls the function of one overlay, writes that overlay's tiles and rows, and frees the data before the next overlay. It calls each
+  function one time.
+- The overlay must be hidden at the start (`visible=False`) and have no `edge_col`. Give `kind=`: roadstyle does not read the data before it makes
+  the page. Without `lazy_overlays=True`, a function is an error.
+- Keep the data compact until the function runs: an Arrow table, or a Parquet file with one row group for each overlay (`filters=` then reads only
+  that overlay). A GeoDataFrame of each overlay, made in advance, uses the memory that the function saves.
+
+On noise-map's page (Norrmalm, 89 hidden noise overlays), the HTML file is 16.9 MB in place of 48.5 MB. The first load takes 1.9 s
+in place of 2.9 s, and a switch from one wall height to another takes 0.38 s in place of 0.57 s. At zoom 15, the two heights read
+415 kB of the 33.2 MB of files (Chromium, local server, the median of 3 loads, 2026-11-24).
 
 ## Overlays attached to edges
 

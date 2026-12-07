@@ -160,8 +160,9 @@ def _look_of(kwargs):
     return _look_and_options(kwargs)[0]
 
 
-def _look_and_options(kwargs):
-    """_look_of's look and the options that it was resolved from (their args: the look's, ``page_from`` takes them from the look)."""
+def _look_and_options(kwargs, base_map=None):
+    """_look_of's look and the options that it was resolved from (their args: the look's, ``page_from`` takes them from the look).
+    ``base_map``: the base map of a duckOSM map ({mode, theme, paths, place}; duckosm.page)."""
     kwargs = dict(kwargs)
     palette, profile, settings = kwargs.pop("palette", None), kwargs.pop("profile", None), kwargs.pop("settings", None)
     features, overlays, items = kwargs.pop("features", None), kwargs.pop("overlays", None), kwargs.pop("items", None)
@@ -174,6 +175,12 @@ def _look_and_options(kwargs):
     if kwargs.get("boundary") is not None:   # a shapely geometry or a GeoDataFrame: GeoJSON, as render does (_boundary_fc)
         from .render_web import _boundary_fc
         kwargs["boundary"] = json.loads(json.dumps(_boundary_fc(kwargs["boundary"])))
+    lim = kwargs.get("boundary_limit")
+    if hasattr(lim, "tolist") and not hasattr(lim, "to_crs"):         # a numpy box
+        lim = kwargs["boundary_limit"] = lim.tolist()
+    if lim is not None and not isinstance(lim, (bool, tuple, list)):   # the area of the limit (a shapely geometry, a GeoDataFrame): GeoJSON; the page writer takes its box
+        from .render_web import _boundary_fc
+        kwargs["boundary_limit"] = json.loads(json.dumps(_boundary_fc(lim)))
     # the settings in force (roadstyle.json, $ROADSTYLE_CONFIG, use_settings), then the call's, as render_edges stacks them
     from . import _settings as _s
     given = _settings_data(settings)
@@ -181,13 +188,15 @@ def _look_and_options(kwargs):
     if active:
         given = [*active, *(given if isinstance(given, list) else [given] if given is not None else [])]
     o = _look_options(palette, profile, given, kwargs, features)
+    if base_map is not None:
+        o["base_map"] = base_map
     lk = rust().resolve_look(json.dumps(o))
     # the tunnel look is checked by the look (the texts of render_web._tun_settings)
     sec = json.loads(lk.part("sections"))
     if sec["roads"]["twin_casing"] not in ("one", "each"):
         raise ValueError(f'twin_casing must be "one" or "each", got {sec["roads"]["twin_casing"]!r}')
     if overlays:
-        lk = lk.with_arg("overlays", json.dumps([_overlay_json(ov, sec["overlays"].get("styles") or {}) for ov in overlays]))
+        lk = lk.with_arg("overlays", "[" + ",".join(_overlay_json(ov, sec["overlays"].get("styles") or {}) for ov in overlays) + "]")
     return lk, o
 
 
@@ -207,11 +216,11 @@ def _settings_data(settings):
 
 
 def _own_files() -> dict:
-    """The user's own profiles and palettes (_settings._style_dirs: ./profiles, ./palettes, then the user config; the first file of a name
-    wins) as text, for the engine's look."""
+    """The user's own profiles, palettes and base-map themes (_settings._style_dirs: ./profiles, ./palettes, ./themes, then the user
+    config; the first file of a name wins) as text, for the engine's look."""
     from . import _settings as _s
     out = {}
-    for kind in ("profiles", "palettes"):
+    for kind in ("profiles", "palettes", "themes"):
         found = {}
         for d in _s._style_dirs(kind):
             for f in sorted(d.glob("*.yaml")) if d.is_dir() else ():
@@ -232,12 +241,68 @@ def own_style_names(palette=None, profile=None) -> list[str]:
     return out
 
 
-def _overlay_json(ov, styles) -> dict:
-    """An rs.Overlay (or its data) as the engine reads it: its fields (render_web._styled: a style's fields where the overlay gives none), and
-    its data as GeoJSON in ``fc`` (overlays.to_fc)."""
+def _lazy_stand_ins(kwargs, point):
+    """``lazy_overlays=True``: each hidden rs.Overlay (``visible=False``, no ``edge_col``, its data a function or not empty) goes into the page as a
+    stand-in (one feature at ``point``, a lon/lat on the roads), so that the page has its layers and its own files and the page's engine never holds
+    the data of all of them; ``_lazy_files`` then makes the real files, one overlay at a time (docs/design/tiling.md, "Overlays in files"). Gives the
+    keywords with the stand-ins and [(place, overlay)] of the ones to make."""
     import dataclasses
 
-    from .overlays import Overlay, to_fc
+    from .overlays import Overlay, detect_kind, to_fc
+    ovs = list(kwargs.get("overlays") or [])
+    func = [ov for ov in ovs if isinstance(ov, Overlay) and callable(ov.data)]
+    if func and not kwargs.get("lazy_overlays"):
+        raise ValueError("an Overlay whose data is a function needs lazy_overlays=True: roadstyle reads it while it writes the overlay's files")
+    if not kwargs.get("lazy_overlays"):
+        return kwargs, []
+
+    def empty(d):
+        return not callable(d) and (len(d) == 0 if hasattr(d, "__len__") and not isinstance(d, dict) else not to_fc(d)["features"])
+    lazy = [(i, ov) for i, ov in enumerate(ovs) if isinstance(ov, Overlay) and not ov.visible and not ov.edge_col and not empty(ov.data)]
+    if not lazy:
+        return kwargs, []
+    x, y = point
+    shapes = {"fill": {"type": "Polygon", "coordinates": [[[x, y], [x + 1e-4, y], [x + 1e-4, y + 1e-4], [x, y]]]},
+              "line": {"type": "LineString", "coordinates": [[x, y], [x + 1e-4, y]]},
+              "circle": {"type": "Point", "coordinates": [x, y]}, "text": {"type": "Point", "coordinates": [x, y]}}
+    for ov in func:
+        if ov.visible or ov.edge_col:
+            raise ValueError(f"overlay {ov.label!r}: data as a function is for a hidden overlay (visible=False) with no edge_col")
+        if ov.kind is None:
+            raise ValueError(f"overlay {ov.label!r}: data as a function needs kind= (roadstyle does not read the data before the page is made)")
+    for i, ov in lazy:
+        kind = ov.kind or detect_kind(to_fc(ov.data.head(1) if hasattr(ov.data, "head") else ov.data))
+        ovs[i] = dataclasses.replace(ov, kind=kind, data={"type": "Feature", "properties": {}, "geometry": shapes[kind]})
+    import uuid
+    return {**kwargs, "overlays": ovs, "files_salt": uuid.uuid4().hex}, lazy
+
+
+def _lazy_files(lk, lazy, sources, files, tile_format=None):
+    """The real files of the overlays of ``_lazy_stand_ins``, in place of their stand-ins' files: for each overlay, its data is read, tiled, written
+    and freed before the next (``overlay_files``). ``sources``: the page's source of each rs.Overlay; ``files``: the page's files (a dict)."""
+    import dataclasses
+    styles = json.loads(lk.part("sections"))["overlays"].get("styles") or {}
+    for i, ov in lazy:
+        src = sources[i]
+        mine = [p for p in files if p.startswith(f"rs-files/{src}-")]
+        if len(mine) != 2:
+            raise ValueError(f"overlay {ov.label!r}: the page has no files of its own for it ({src}); a hidden overlay of a tiled page has them")
+        data = ov.data() if callable(ov.data) else ov.data
+        one = lk.with_arg("overlays", "[" + _overlay_json(dataclasses.replace(ov, data=data), styles) + "]")
+        del data
+        archive, rows = rust().overlay_files(one, src, tile_format)
+        del one
+        for p in mine:
+            files[p] = archive if p.endswith(".pmtiles") else rows
+    return files
+
+
+def _overlay_json(ov, styles) -> str:
+    """An rs.Overlay (or its data) as the engine reads it, as JSON text: its fields (render_web._styled: a style's fields where the overlay gives
+    none), and its data as GeoJSON in ``fc`` (overlays.fc_text: no Python dict of a feature)."""
+    import dataclasses
+
+    from .overlays import Overlay, fc_text
 
     ov = ov if isinstance(ov, Overlay) else Overlay(data=ov)
     if ov.style:
@@ -248,9 +313,8 @@ def _overlay_json(ov, styles) -> dict:
         if bad:
             raise ValueError(f"overlay style {ov.style!r}: unknown field(s) {sorted(bad)}; the fields are {sorted(fields)}")
         ov = dataclasses.replace(ov, **{k: v for k, v in styles[ov.style].items() if getattr(ov, k) is None})
-    out = {f.name: getattr(ov, f.name) for f in dataclasses.fields(Overlay) if f.name != "data"}
-    out["fc"] = json.loads(json.dumps(to_fc(ov.data)))
-    return out
+    out = json.dumps({f.name: getattr(ov, f.name) for f in dataclasses.fields(Overlay) if f.name != "data"})
+    return out[:-1] + ', "fc": ' + fc_text(ov.data) + "}"
 
 
 def compute_levels(edges, *, layer_col="layer", bridge_col="bridge", tunnel_col="tunnel", method="solve", highway_col="highway",
@@ -413,11 +477,14 @@ def render_page(gdf, *, palette=None, profile=None, settings=None, highway_col="
         from .levels_store import stored_levels
         g, level_kw = stored_levels(levels_db, g, kwargs.get("edge_id_col", "edge_id"))
         kwargs = {**kwargs, **level_kw}
+    from .render import vehicles_option
+    kwargs = vehicles_option(kwargs)
+    kwargs, lazy = _lazy_stand_ins(kwargs, tuple(g.to_crs(4326).geometry.iloc[0].interpolate(0.5, normalized=True).coords[0]) if len(g) else (0.0, 0.0))
     lk, o = _look_and_options({**kwargs, "palette": palette, "profile": profile, "settings": settings, "highway_col": highway_col,
                                "state": "live"})
-    html = rust().page_from(_arrow(g), lk, json.dumps(o), json.dumps(page_given(kwargs, palette, profile, settings, lk, o["args"])))
+    html, files, sources = rust().page_from(_arrow(g), lk, json.dumps(o), json.dumps(page_given(kwargs, palette, profile, settings, lk, o["args"])))
     _warn()
-    return rw.WebMap(html)
+    return rw.WebMap(html, _lazy_files(lk, lazy, sources, dict(files), kwargs.get("tile_format")))
 
 
 def page_given(kwargs, palette=None, profile=None, settings=None, lk=None, args=None) -> dict:

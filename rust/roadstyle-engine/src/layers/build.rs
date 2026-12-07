@@ -14,6 +14,9 @@ pub struct PageInfo {
     pub fill_paint: Map<String, Value>,
     /// the dash patterns of the road layer's features (the pieces' and the items' `__rs_dash`), sorted: the page's simple-mode script
     pub dashes: Vec<String>,
+    /// the road layer's `line-width` and `line-gap-width` while the fill is off (rsSetRoadFill(false)): a casing piece is its two borders around a gap
+    /// of the fill's width, so what is under the road shows
+    pub outline: Value,
 }
 
 
@@ -187,17 +190,33 @@ fn bridge_ramp(cx: &Ctx) -> (Value, Value, impl Fn(&Value) -> f64) {
 
 /// The width curve of the road layer, by piece: the bridge's shadow and casing, the tunnel dashes, the casing, an item, else the fill.
 fn width_curve(cx: &Ctx, w: &Widths, items: bool) -> Value {
+    width_curve_of(cx, w, items, false)
+}
+
+/// The stops of two curves of the same zooms (`widths` makes them so, as `by_feature` reads them), each value `f(a, b)`.
+fn zip_stops(a: &Value, b: &Value, f: impl Fn(&Value, &Value) -> Value) -> Value {
+    let (a, b) = (a.as_array().unwrap(), b.as_array().unwrap());
+    let mut out = a[..3].to_vec();
+    for i in (3..a.len()).step_by(2) {
+        out.extend([a[i].clone(), f(&a[i + 1], &b[i + 1])]);
+    }
+    Value::Array(out)
+}
+
+/// `width_curve`; `outline`: each casing piece's width is one border, (casing - fill) / 2, for a line with a gap of the fill's width (`road_outline`).
+fn width_curve_of(cx: &Ctx, w: &Widths, items: bool, outline: bool) -> Value {
     let (m, s) = (&cx.look.model, &cx.look.sections);
+    let border = |c: Value| if outline { zip_stops(&c, &w.fill, |c, f| json!(["*", ["-", c, f], 0.5])) } else { c };
     let (is_c, is_sh, is_b) = (piece_kind(0), piece_kind(2), json!(["to-boolean", ["get", Mark::Bridge.name()]]));
     let (blur, extra) = (s.bridges.shadow.blur.f(), s.bridges.casing_extra.f());
     let (_, _, ramp) = bridge_ramp(cx);
     let bwide = plus_px(&w.wings, |z| json!(2.0 * extra * ramp(z)), None);
-    let mut wide = vec![(is_sh, plus_px(&w.wings, |z| json!(2.0 * (extra + blur) * ramp(z)), None)), (json!(["all", is_c, is_b]), bwide)];
+    let mut wide = vec![(is_sh, plus_px(&w.wings, |z| json!(2.0 * (extra + blur) * ramp(z)), None)), (json!(["all", is_c, is_b]), border(bwide))];
     if cx.any_tunnel {
         let px = json!(s.tunnels.dash_extra_px);
-        wide.push((json!(["any", piece_kind(3), piece_kind(4)]), plus_px(&w.casing, |_| px.clone(), None)));
+        wide.push((json!(["any", piece_kind(3), piece_kind(4)]), border(plus_px(&w.casing, |_| px.clone(), None))));
     }
-    wide.push((is_c, w.casing.clone()));
+    wide.push((is_c, border(w.casing.clone())));
     if items {     // 1 px over: two lanes side by side show no antialiased seam
         let px = json!(s.overlays.item_overlap_px);
         wide.push((piece_kind(5), plus_px(&metre_curve(&w.fill, Mark::ItemWidthM.name()), |_| px.clone(), None)));
@@ -207,10 +226,21 @@ fn width_curve(cx: &Ctx, w: &Widths, items: bool) -> Value {
 }
 
 /// The width of the road layer: `width_curve` as one lookup of a row table (width_table.rs), else (a width that a feature's own value sets:
-/// metres, items) the curve with the live factor at each stop.
+/// metres, items) the curve. No width reads a feature state: MapLibre evaluates a state-dependent paint again for each road with a state
+/// (every road has its colour rs_c) in each tile that it shows, and the zoom froze up to 2 s on Vancouver (2026-12-07).
 fn line_width(cx: &Ctx, w: &Widths, items: bool) -> Value {
-    let (curve, live) = (width_curve(cx, w, items), json!(["coalesce", ["feature-state", LIVE_WIDTH], 1]));
-    width_table::table_form(&curve, cx.hw, &cx.look.model.classes, &live).unwrap_or_else(|| times_each_stop(&curve, &live))
+    let curve = width_curve(cx, w, items);
+    width_table::table_form(&curve, cx.hw, &cx.look.model.classes).unwrap_or(curve)
+}
+
+/// The road layer's paint while the fill is off (rsSetRoadFill(false), the dashboard swaps it in): a casing piece (and a tunnel's gap and dashes) is
+/// drawn as its two borders (`line-width` one border) around a gap of the fill's width (`line-gap-width`); every other piece as before, with no gap.
+/// `line-cap` butt: a round cap with a gap is a ring at each end of a piece.
+fn road_outline(cx: &Ctx, w: &Widths, items: bool) -> Value {
+    let table = |curve: Value| width_table::table_form(&curve, cx.hw, &cx.look.model.classes).unwrap_or(curve);
+    let gap = by_feature(&[(json!(["any", piece_kind(0), piece_kind(3), piece_kind(4)]), w.fill.clone())], &zip_stops(&w.fill, &w.fill, |_, _| json!(0)));
+    let gap = if cx.pairs { cx.look.model.pair_width(cx.hw, &gap, w.metre_zoom) } else { gap };
+    json!({"line-width": table(width_curve_of(cx, w, items, true)), "line-gap-width": table(gap), "line-cap": "butt"})
 }
 
 /// _simple_color, with the glow of lean mode. R22 and audit N8 (2026-10-24), in every style: a road's colour (rsColor, rsColorBase,
@@ -304,7 +334,7 @@ fn class_table(cx: &Ctx, i: usize, fallback: &Value) -> Value {
 pub(super) fn line_paint(cx: &Ctx, w: &Widths, items: &[&Props], fills: &[String]) -> (Value, Vec<String>) {
     let (m, s) = (&cx.look.model, &cx.look.sections);
     let dashes = dash_patterns(cx, items);
-    let (is_sh, factor) = (piece_kind(2), json!(["coalesce", ["feature-state", LIVE_WIDTH], 1]));
+    let is_sh = piece_kind(2);
     // while the 3D terrain is on (elevation.js), every piece of a tunnel road (casing, fill, gap, dashes: each has `__rs_tunnel`) is drawn at the factor of the state `rs_terrain_tunnel`: 1, the
     // fade, or 0 (terrain_tunnels=). A tunnel on the ground of the DEM lies on the hill above it: MapLibre has no height for a line. Only a style with tunnels has it
     let tunnel = json!(["to-boolean", ["get", Mark::Tunnel.name()]]);
@@ -317,7 +347,7 @@ pub(super) fn line_paint(cx: &Ctx, w: &Widths, items: &[&Props], fills: &[String
     }
     paint.insert("line-color".into(), line_color(cx, fills));
     paint.insert("line-width".into(), line_width(cx, w, !items.is_empty()));
-    paint.insert("line-offset".into(), times_each_stop(&w.layer_offset, &factor));
+    paint.insert("line-offset".into(), w.layer_offset.clone());
     paint.insert("line-blur".into(), json!(["interpolate", ["linear"], ["zoom"], r0v, 0, r1v, ["case", is_sh, s.bridges.shadow.blur.f(), 0]]));
     paint.insert("line-opacity".into(), json!(["interpolate", ["linear"], ["zoom"], r0v, ["case", is_sh, 0, op], r1v, op]));
     let mut paint = Value::Object(paint);
@@ -413,11 +443,16 @@ fn overlay_entry(ov: &Overlay, i: usize, sid: &str, ids: &[String], base: Map<St
         "base": if ov.edge { Value::Object(base) } else { Value::Null },
         "select": if u.is_some_and(|u| u.select == roadstyle_look::options::Select::Item) { "item" } else { "road" },
         "interactive": ov.clickable.unwrap_or(popup.is_none() || list(popup) != Value::Null)});
+    if u.is_none() {          // a layer of the area's own base map (duckOSM's land, water, buildings): the base-map box's one switch (overlays.js, rsSetOverlays)
+        entry["base_map"] = true.into();
+    }
     if !ov.kinds.is_empty() {          // a base-map layer's kinds with their counts, most first (the page's kind filter)
         entry["kinds"] = json!(ov.kinds);
     }
     if crate::roads::yes(&ov.l["extrude"]) {    // its 3D layer (the dashboard's 3D button; a page's layers have no metadata)
         entry["extrude"] = ov_3d(i).into();
+    } else if u.is_some_and(|u| u.height_column.is_some()) {     // a caller's 3D buildings (height_col)
+        entry["extrude"] = crate::overlays::three_d_id(sid).into();
     }
     entry
 }
@@ -584,15 +619,17 @@ fn state_expressions(cx: &Ctx, layers: &mut [Value], fills: &[String]) {
     }
 }
 
-/// An overlay's colours set by rsColor (state rs_ov_<i>).
+/// An overlay's colours set by rsColor: the feature state rs_c of each feature (dashboard/overlays.js `_ovColor`). Not a global state: MapLibre
+/// 5.24 copies the whole global state into each data-driven paint expression of each tile that a worker sends, and the main thread unpacks
+/// each copy. A key for each overlay made each tile of a page of 1,224 overlays about 90,000 objects larger (docs/design/tile_speed.md).
 fn overlay_colours(layers: &mut [Value], ov_ids: &[Vec<String>]) {
-    for (i, ids) in ov_ids.iter().enumerate() {
+    for ids in ov_ids {
         for l in layers.iter_mut().filter(|l| l["id"].as_str().is_some_and(|x| ids.iter().any(|y| y == x))) {
             let t = l["type"].as_str().unwrap_or("").to_string();
             if matches!(t.as_str(), "line" | "fill" | "circle") {
                 let k = format!("{t}-color");
                 if let Some(c) = l["paint"].get(&k).cloned() {
-                    l["paint"][&k] = json!(["coalesce", ["get", ["to-string", ["id"]], gs(&format!("rs_ov_{i}"))], c]);
+                    l["paint"][&k] = json!(["coalesce", ["feature-state", "rs_c"], c]);
                 }
             }
         }
@@ -677,6 +714,7 @@ pub fn road_layers(look: &crate::Look, roads: &crate::road::Roads, simple: &crat
     let flt = road_filter(&cx, &items);
     let (paint, dashes) = line_paint(&cx, &w, &items, fills);
     info.dashes = dashes;
+    info.outline = road_outline(&cx, &w, !items.is_empty());
     let (road, pick, highlight) = road_pick_highlight(&cx, &w, &flt, paint);
     let ov = base_overlays(&cx, ovs, &mut info)?;
     let mut layers = ov.under;
@@ -697,7 +735,9 @@ pub fn road_layers(look: &crate::Look, roads: &crate::road::Roads, simple: &crat
     fill_switch(&mut layers, &mut info);
     let edge_ids = place_overlays(&mut layers, ov.edge, ov.over);
     state_expressions(&cx, &mut layers, fills);
-    overlay_colours(&mut layers, &ov.ids);
+    if cx.look.map.output.state == roadstyle_look::options::State::Live {      // a baked style has no dashboard and no rsColor
+        overlay_colours(&mut layers, &ov.ids);
+    }
     if cx.any_tunnel {
         tunnel_look(&cx, &mut layers, &edge_ids, &mut info);
     }
@@ -705,7 +745,7 @@ pub fn road_layers(look: &crate::Look, roads: &crate::road::Roads, simple: &crat
     if items.is_empty() {
         layers = layers.into_iter().flat_map(|l| if l["id"] == "roads-simple" { super::dash::split_dash(l) } else { vec![l] }).collect();
     }
-    let state = crate::contract::page_state(look, active, ovs.len());       // the page's start values, baked in `finish`
+    let state = crate::contract::page_state(look, active);       // the page's start values, baked in `finish`
     let out = finish(&cx, layers, &state, ovs);
     Ok((if ovs.is_empty() { out } else { restyle(out, ovs) }, info))
 }
