@@ -12,6 +12,7 @@ All notable changes to **roadstyle** are documented here. The format is based on
 
 ### Changed
 
+- **The map no longer freezes while it puts the road colours into a new tile.** Three marked patches in roadstyle's copy of MapLibre: when a tile gets all the feature states, MapLibre walks the tile's own roads, not all the states of the source, and does not count them first. On the Vancouver model page (138,696 coloured roads), in Chrome, 14 zoom steps blocked the main thread for 1.85 s, not 6.6–6.9 s; the worst frozen frame is 0.2 s, not 0.5 s. The pixels are the same. Docs: [The patches in MapLibre](docs/rust/maplibre-patches.md). Test: `tests/test_maplibre_patches.py`.
 - **A page opens at its area at once, and decodes its tiles in up to 4 workers.** The map started at zoom 13 and then moved to the area, so it loaded the tiles of the first view and did not use them. MapLibre also uses 1 worker outside Safari. On the Vancouver model page, in Chrome: the map is ready after 6.5 s, not 20.8 s.
 
 ### Added
