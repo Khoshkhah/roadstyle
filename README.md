@@ -48,6 +48,11 @@
   a level editor and a design panel (themes, road colours and widths, names, layers) that any page can open.
 - **Ready for AI agents.** An MCP server and an agent skill.
 
+## What is new in 0.31.0
+
+- **Faster pages on large areas:** a page opens at its area at once and decodes its tiles in up to 4 workers, and the map no longer freezes while it zooms. On a model page of 139,000 roads: the map is ready after about 3 s, not 21 s, and the worst frozen frame is under 0.1 s, not 2 s. The live road width (`rs.setData` `widthBy`) is removed: no project used it, and it was the main cause of the freeze.
+- **A SUMO run on a page from Python:** `vehicles={"fcd": path, "net": path}` puts the run's vehicles on the map, with a play bar. The vehicles module is in the package: you build nothing.
+
 ## What is new in 0.30.0
 
 - **3D bridges:** a sloped deck for each group of bridges from a bridge profile, with ramps and portals on the 3D terrain, a Height field and a page that explains the heights.
@@ -107,7 +112,7 @@
   <img src="https://raw.githubusercontent.com/Khoshkhah/roadstyle/main/docs/img/gallery/dashboard_dark.jpg" alt="The dashboard in the dark theme with the OpenFreeMap Fiord base map: Monaco, one road selected" width="80%">
 </p>
 
-More: [What is new in 0.29.0](https://khoshkhah.github.io/roadstyle/#what-is-new-in-0290) ·
+More: [What is new in 0.30.0](https://khoshkhah.github.io/roadstyle/#what-is-new-in-0300) ·
 [Dashboard layout](https://khoshkhah.github.io/roadstyle/guides/dashboard-layout/) ·
 [Dashboard parts](https://khoshkhah.github.io/roadstyle/guides/dashboard-parts/) ·
 [Big networks](https://khoshkhah.github.io/roadstyle/guides/big-networks/) ·

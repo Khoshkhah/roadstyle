@@ -6,6 +6,8 @@ All notable changes to **roadstyle** are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-07
+
 ### Removed
 
 - **The live road width (`rs.setData(..., {widthBy, widthRange})`, the feature state `rs_w`).** No project used it. Every road layer's width and offset read the state, so MapLibre evaluated these large expressions again for each road with a colour state (every road on a coloured page) in each tile that it showed. On the Vancouver model page (139k roads), in Chrome, 14 zoom steps blocked the screen for 14.4 s, and one frame froze for up to 2 s. Without the state: 3.9 s, and 0.34 s. The colour (`colorBy`, `rs_c`) is as before. The tile buffer has no live factor now. Tests: `width_tests.rs`, `tests/test_stages.py`.
