@@ -262,12 +262,12 @@ fn interaction_meta(look: &Look) -> Value {
     json!({"popup": popup, "tooltip": tooltip, "hover_delay_ms": it.hover_delay_ms})
 }
 
-/// R22, live data: the feature states that the road layer reads, so a page's dashboard (rs.setData) colours and sizes the roads from a
-/// table with no new build; the ramp is the call's cmap (else the palette's data.live_ramp), as 9 colours, and the no-data colour the theme's.
+/// R22, live data: the feature state that the road layer reads, so a page's dashboard (rs.setData) colours the roads from a table with no
+/// new build; the ramp is the call's cmap (else the palette's data.live_ramp), as 9 colours, and the no-data colour the theme's.
 fn live_meta(look: &Look) -> Result<Value, Error> {
     let cmap = look.map.color.cmap.as_ref().map_or_else(|| json!(look.sections.data.live_ramp), |c| serde_json::to_value(c).unwrap_or(Value::Null));
     let ramp = colors::Ramp::new(&cmap)?;
-    Ok(json!({"color": layers::LIVE_COLOR, "width": layers::LIVE_WIDTH, "types": {layers::LIVE_COLOR: "color", layers::LIVE_WIDTH: "factor"},
+    Ok(json!({"color": layers::LIVE_COLOR, "types": {layers::LIVE_COLOR: "color"},
               "ramp": ramp.stops(9), "nodata": look.sections.data.nodata}))
 }
 

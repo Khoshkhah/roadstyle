@@ -179,7 +179,7 @@ impl Tiler {
         let buffers = match &padded {
             Some((layers, fallback)) => {
                 let layers: Vec<serde_json::Value> = serde_json::from_str(layers).map_err(|e| PyValueError::new_err(format!("layers: {e}")))?;
-                Some(roadstyle::tiles::buffer::buffers_px(&layers, z1, roadstyle::tiles::buffer::LIVE_WIDTH_MAX, *fallback))
+                Some(roadstyle::tiles::buffer::buffers_px(&layers, z1, *fallback))
             }
             None => None,
         };

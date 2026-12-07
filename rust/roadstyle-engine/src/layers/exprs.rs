@@ -365,7 +365,6 @@ pub fn class_index(e: &mut Value, col: &str, classes: &[String]) {
 }
 
 pub const LIVE_COLOR: &str = "rs_c";
-pub const LIVE_WIDTH: &str = "rs_w";
 /// The highlight sets (the dashboard's rsHighlight(ids, {set, color, opacity})): the CSS colour of a lit road and its opacity (none: the
 /// look's selection.opacity), as feature state on its row.
 pub const HL_COLOR: &str = "rs_hl";
@@ -374,29 +373,6 @@ pub const HL_OPACITY: &str = "rs_hlo";
 /// The id of the road arrow image that the host adds (`roadstyle:images`). It has a prefix of its own: the sprite of a vector base map can have an
 /// image `oneway` (the one of OpenFreeMap points up, and a line placement turns it 90 degrees from the road), and the arrows must never take it.
 pub const ARROW_IMAGE: &str = "rs-oneway";
-
-/// `e` with each output of its zoom curve times `f`: a zoom curve must stay at the top of a paint value (MapLibre), so the factor goes
-/// into each stop.
-pub fn times_each_stop(e: &Value, f: &Value) -> Value {
-    let times = |v: &Value| json!(["*", v, f]);
-    match e.as_array().map(Vec::as_slice) {
-        Some([op, how, input, rest @ ..]) if op == "interpolate" && input == &json!(["zoom"]) => {
-            let mut out = vec![op.clone(), how.clone(), input.clone()];
-            for p in rest.chunks(2) {
-                out.extend([p[0].clone(), times(&p[1])]);
-            }
-            Value::Array(out)
-        }
-        Some([op, input, first, rest @ ..]) if op == "step" && input == &json!(["zoom"]) => {
-            let mut out = vec![op.clone(), input.clone(), times(first)];
-            for p in rest.chunks(2) {
-                out.extend([p[0].clone(), times(&p[1])]);
-            }
-            Value::Array(out)
-        }
-        _ => times(e),
-    }
-}
 
 pub(crate) fn by_feature(cases: &[(Value, Value)], default: &Value) -> Value {
     let d = default.as_array().unwrap();

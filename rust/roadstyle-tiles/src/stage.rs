@@ -84,7 +84,7 @@ impl TileOptions {
         let pieces = [col("class").unwrap_or_else(|| "highway".into()), "lvl".into()].into_iter().chain(col("width")).chain(col("filter")).collect();
         let slots_from = layers.iter().filter(|l| l["source"] == "slots").map(|l| l["minzoom"].as_f64().unwrap_or(0.0) as u32).min().unwrap_or(0);
         let (min_zoom, max_zoom, buffer_px) = (num("minzoom")? as u32, num("maxzoom")? as u32, num("buffer_px")?);
-        let needs = crate::buffer::buffers_px(layers, max_zoom, crate::buffer::LIVE_WIDTH_MAX, buffer_px);
+        let needs = crate::buffer::buffers_px(layers, max_zoom, buffer_px);
         let headroom = tiles["buffer_headroom"].as_f64().filter(|h| *h >= 1.0).unwrap_or(1.0);
         let buffers = needs.iter().map(|n| n * headroom).collect();
         let source_reads = layers.iter().filter_map(|l| l["source"].as_str())

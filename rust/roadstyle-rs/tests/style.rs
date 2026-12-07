@@ -12,8 +12,8 @@
 //!   GeoParquet and tiles (Python has it too: the goldens of goldens-2);
 //! - R8 (2026-10-24): the road layer's class tables are one lookup by each feature's class index (`["at", ["get", "__rs_ci"],
 //!   ["literal", [...]]]`; `__rs_ci` the last property of every feature of `simple`; layers::class_index);
-//! - N8 (2026-10-24): every style's road layer reads a road's colour and its width factor from the feature state on its row
-//!   (`["coalesce", ["feature-state", "rs_c"], fill]`, each width and offset stop × `["coalesce", ["feature-state", "rs_w"], 1]`);
+//! - N8 (2026-10-24): every style's road layer reads a road's colour from the feature state on its row
+//!   (`["coalesce", ["feature-state", "rs_c"], fill]`; since 2026-12-07 no width or offset reads a feature state);
 //! - the mapstyle merge (2026-10-24): the background's land is the boundary less the sea (roadstyle-io duckosm::cut_sea, the facade's
 //!   read_features), as mapstyle's load_layers makes it; before, the browser's whole boundary. Nothing else: with the cut off, the
 //!   hashes of before pass.

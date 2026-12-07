@@ -33,7 +33,7 @@ def keywords():
 
 
 def test_live_data_reads_the_feature_state_of_the_road(part, keywords):
-    """R22: with live_data the road layer reads its colour (rs_c) and its width factor (rs_w) from the feature state of the road's row,
+    """R22: with live_data the road layer reads its colour (rs_c) from the feature state of the road's row,
     over the baked values (the pieces have the row as their id in every style), and roadstyle:live names the states. Off, the
     style is as before."""
     off = rs.export_inline(part, **keywords)
@@ -42,11 +42,13 @@ def test_live_data_reads_the_feature_state_of_the_road(part, keywords):
     assert "roadstyle:live" not in off["metadata"]
     assert "promoteId" not in on["sources"]["simple"] and "promoteId" not in off["sources"]["simple"]
     live = on["metadata"]["roadstyle:live"]
-    assert (live["color"], live["width"], live["types"]) == ("rs_c", "rs_w", {"rs_c": "color", "rs_w": "factor"})
+    assert (live["color"], live["types"]) == ("rs_c", {"rs_c": "color"}) and "width" not in live
     assert len(live["ramp"]) == 9 and live["nodata"].startswith("#")
     text = json.dumps(road(on))
-    assert '["feature-state", "rs_c"]' in text and '["coalesce", ["feature-state", "rs_w"], 1]' in text
-    # the width is still one `let` (the piece's row) over a zoom curve (MapLibre finds the curve in a `let`), the factor in each stop
+    assert '["feature-state", "rs_c"]' in text
+    # no width or offset reads a feature state: MapLibre evaluates a state-dependent paint again for each road with a state in each tile
+    assert all("feature-state" not in json.dumps(road(on).get(k)) for k in ("line-width", "line-offset", "line-gap-width"))
+    # the width is still one `let` (the piece's row) over a zoom curve (MapLibre finds the curve in a `let`)
     assert road(on)["line-width"][:3] == road(off)["line-width"][:3]
     off.pop("metadata"), on.pop("metadata")
     for st in (off, on):

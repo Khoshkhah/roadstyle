@@ -56,10 +56,9 @@ fn dedupe<T: PartialEq>(items: Vec<T>) -> (Vec<usize>, Vec<T>) {
     (place, unique)
 }
 
-/// `curve` (a zoom curve of widths by piece) as `["let", row, <row and class group>, <the curve of lookups>]`, with the value of each stop
-/// times `live`. Gives None if the curve reads more than the row and the class, or if a value is not a number for some piece. The
+/// `curve` (a zoom curve of widths by piece) as `["let", row, <row and class group>, <the curve of lookups>]`. Gives None if the curve reads more than the row and the class, or if a value is not a number for some piece. The
 /// caller then keeps `curve`.
-pub(super) fn table_form(curve: &Value, hw: &str, classes: &[String], live: &Value) -> Option<Value> {
+pub(super) fn table_form(curve: &Value, hw: &str, classes: &[String]) -> Option<Value> {
     let c = curve.as_array()?;
     if !reads_only_row(curve, hw) {
         return None;
@@ -87,7 +86,7 @@ pub(super) fn table_form(curve: &Value, hw: &str, classes: &[String], live: &Val
     let mut zoom = c[..3].to_vec();
     for s in 0..stops {
         let table: Vec<f64> = rows.iter().flat_map(|r| r[s].iter().copied()).collect();
-        zoom.extend([c[3 + 2 * s].clone(), json!(["*", ["at", ["var", ROW_VAR], ["literal", table]], live])]);
+        zoom.extend([c[3 + 2 * s].clone(), json!(["at", ["var", ROW_VAR], ["literal", table]])]);
     }
     Some(json!(["let", ROW_VAR, index, Value::Array(zoom)]))
 }

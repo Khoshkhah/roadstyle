@@ -138,17 +138,17 @@ The names that other page scripts call stay: `_rprops`, `_svTiled`, `_roadOf`, `
 
 ## Live data (R22)
 
-Date: 2026-10-24. `rs.setData(table, options)` (`live.js`) colours and sizes the roads from a table, with no new style and no tile reload.
+Date: 2026-10-24. `rs.setData(table, options)` (`live.js`) colours the roads from a table, with no new style and no tile reload. The live width
+(`widthBy`, the state `rs_w`) was removed on 2026-12-07: no project used it, and it made the zoom freeze (see the changelog).
 
 - **The style.** Made with `live_data=True`: the road layer reads the feature states that the metadata `roadstyle:live` names
-  (`rs_c`, the colour; `rs_w`, a factor of the drawn width) on the road's row, with the baked value when there is no state. The
+  (`rs_c`, the colour) on the road's row, with the baked value when there is no state. The
   metadata also gives the ramp (9 colours of the call's `cmap`, else viridis) and the no-data colour. The option `live` gives the
   same; without it `rsDashboard` reads the metadata.
 - **The table.** An array of rows, an Arrow table (`toArray()`) or the URL of a JSON array. `key` names the column that is joined to
   the roads' `edge_id_col` (default), or `"row"` (the table's column `row` is the road's row).
 - **The values.** `colorBy`: a number goes on the ramp from `vmin` to `vmax` (default: the data's range); a text gets a ramp colour
-  for each value. A road without a value gets the no-data colour (`nodata: null` keeps its own colour). `widthBy`: a factor from
-  `widthRange[0]` to `widthRange[1]` (default 1 to 3). `ramp` replaces the style's ramp. `stepped: true` gives each road the ramp's
+  for each value. A road without a value gets the no-data colour (`nodata: null` keeps its own colour). `ramp` replaces the style's ramp. `stepped: true` gives each road the ramp's
   nearest stop, not a colour between two stops, and the legend shows the same steps.
 - **The states.** `setFeatureState` on the role `simple` by row (`sourceLayer` only for a vector source). A vector source keeps the
   states for the tiles that load later. A second call replaces the values: a road with no new value loses the old one.
@@ -156,7 +156,7 @@ Date: 2026-10-24. `rs.setData(table, options)` (`live.js`) colours and sizes the
 - **The legend and the popup.** The legend box shows the data's legend (`legend: false`: none; `legend: {title}`: another title),
   and the colour option's legend again after `clearData`. A road's properties include the joined fields (`RoadTable.props`), so the
   popup, the panel and the tooltip show them; a popup with a field list shows them after its fields.
-- **The event.** `rs:datachange` (`rs.on("data", ...)`): `{rows, matched, colorBy, widthBy, ms}`.
+- **The event.** `rs:datachange` (`rs.on("data", ...)`): `{rows, matched, colorBy, ms}`.
 - **Time** (`examples/dashboard_rust/live.html`, headless Chromium with software GL): Monaco, 13,298 roads: 14 ms for a colour,
   23 ms for a colour and a width, the map idle again 30 to 250 ms later. Tartu, 64,828 roads: 78 ms and 108 ms, idle about 100 ms
   later.
