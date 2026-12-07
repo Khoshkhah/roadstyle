@@ -50,6 +50,7 @@
 
 ## What is new in 0.31.0
 
+- **Faster pages on large areas:** a page opens at its area at once and decodes its tiles in up to 4 workers, and the map no longer freezes while it zooms. On a model page of 139,000 roads: the map is ready after about 3 s, not 21 s, and the worst frozen frame is under 0.1 s, not 2 s. The live road width (`rs.setData` `widthBy`) is removed: no project used it, and it was the main cause of the freeze.
 - **A SUMO run on a page from Python:** `vehicles={"fcd": path, "net": path}` puts the run's vehicles on the map, with a play bar. The vehicles module is in the package: you build nothing.
 
 ## What is new in 0.30.0
