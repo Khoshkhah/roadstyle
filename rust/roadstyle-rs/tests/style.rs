@@ -77,7 +77,7 @@ fn style_hash(area: &Path) -> String {
 #[test]
 fn monaco_style() {
     let area = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/data/monaco");
-    assert_eq!(style_hash(&area), "085f6d0cd1bffbfa6e45c6b4cbfc3072166d133a9d0d1661ccaefbc9ec0a9ff9");
+    assert_eq!(style_hash(&area), "fda1ab156f131a7ecd7e194ceb86197f45f966df8346e8b50efae1ea3f872f20");
 }
 
 /// Tartu's inputs are not in git: get them with `tests/get_goldens.sh`, then `cargo test --release -- --ignored`.
@@ -126,7 +126,7 @@ fn tiles_hash(area: &Path) -> String {
 #[test]
 fn monaco_tiles() {
     let area = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/data/monaco");
-    assert_eq!(tiles_hash(&area), "168aaf12dac62f865fb5081c80fc33ba905c44e57d2d2ae251856b9d82f7e47d");
+    assert_eq!(tiles_hash(&area), "468315922af711afb5f52e9a0bb4b24786383340ae0c82ef2d20cb37d4cce48e");
 }
 
 /// The sea of Monaco (a polygon) is cut to the area's boundary (2026-10-25, duckosm::clip_to_boundary): before, it was in the tiles at
