@@ -48,6 +48,10 @@
   a level editor and a design panel (themes, road colours and widths, names, layers) that any page can open.
 - **Ready for AI agents.** An MCP server and an agent skill.
 
+## What is new in 0.31.1
+
+- **Panoramax photos from a moving car have arrows:** each photo has an arrow to the photo that its sequence links to as `prev` and `next`, at any distance. Before, the viewer drew an arrow only to a photo at most 20 m away, and a car's photos are about 30 m apart.
+
 ## What is new in 0.31.0
 
 - **Faster pages on large areas:** a page opens at its area at once and decodes its tiles in up to 4 workers, and the map no longer freezes while it zooms. On a model page of 139,000 roads: the map is ready after about 3 s, not 21 s, and the worst frozen frame is under 0.1 s, not 2 s. The live road width (`rs.setData` `widthBy`) is removed: no project used it, and it was the main cause of the freeze.
