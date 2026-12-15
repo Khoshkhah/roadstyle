@@ -6,6 +6,8 @@ All notable changes to **roadstyle** are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.31.1] - 2026-12-14
+
 ### Fixed
 
 - **Panoramax photos from a moving car now have arrows.** The viewer drew an arrow only to a photo at most 20 m away. A car that takes one photo every 2 seconds is 28 to 34 m from the next photo, so the page showed none. Each photo now also has an arrow to the photo that its sequence links to as `prev` and `next`, with no limit of distance. The left and right arrows keep the old rule. Design: `docs/design/panoramax_sequence_arrows.md`.
