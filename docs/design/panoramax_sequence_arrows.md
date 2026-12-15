@@ -1,6 +1,6 @@
 # Panoramax arrows from the photo sequence
 
-Status: **proposed** 2026-12-14. Not implemented.
+Status: **implemented** 2026-12-14 (unreleased).
 
 ## Problem
 
@@ -94,8 +94,8 @@ No change is needed in `aimNav`: it draws any arrow from its bearing.
   2. The same photos with no links: no arrow (the old result).
   3. A linked photo 120 m away: an arrow (no distance limit).
   The test that checks the four-step choice must still pass without change.
-- **Docs:** one line in `CHANGELOG.md` and one in `docs/whats-new.md`. Update the comment above
-  `_SP_STEPS`. Run `scripts/check.sh` before the push.
+- **Docs:** one entry in `CHANGELOG.md` (`docs/whats-new.md` is written at the release). The
+  comment above `_SP_STEPS` has the new rule. Run `scripts/check.sh` before the push.
 - **Release and pages:** the change reaches a page only in a new roadstyle release and a rebuild
   of the page. The public demo (`khoshkhah.github.io/traffic-model-demo`) needs a rebuild after
   the release.

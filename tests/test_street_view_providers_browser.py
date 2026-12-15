@@ -289,9 +289,11 @@ def test_a_narrow_street_view_window_keeps_a_long_name_and_the_provider_tabs_in_
     assert got["narrow"] and got["spread"] < 6 and got["cut"], got
 
 
-def _photo(i, lng, lat, az=0):
-    return {"id": f"p{i}", "geometry": {"type": "Point", "coordinates": [lng, lat]}, "properties": {"view:azimuth": az, "geovisio:producer": "x"},
-            "assets": {"sd": {"href": f"https://pics.example/p{i}/sd.jpg"}}}
+def _photo(i, lng, lat, az=0, prev=None, next=None):
+    """A Panoramax item; prev and next are the numbers of the photos that its sequence links to (like the `prev` and `next` links of the service)."""
+    links = [{"rel": rel, "href": f"https://api.panoramax.xyz/api/collections/c1/items/p{n}"} for rel, n in (("prev", prev), ("next", next)) if n]
+    return {"id": f"p{i}", "collection": "c1", "geometry": {"type": "Point", "coordinates": [lng, lat]}, "properties": {"view:azimuth": az, "geovisio:producer": "x"},
+            "assets": {"sd": {"href": f"https://pics.example/p{i}/sd.jpg"}}, "links": links}
 
 
 def test_panoramax_has_arrows_over_its_picture_chosen_as_mapillary_chooses_and_mapillary_has_none(tmp_path):
@@ -318,6 +320,50 @@ def test_panoramax_has_arrows_over_its_picture_chosen_as_mapillary_chooses_and_m
         _pick(page, "mapillary")
         assert page.locator(".rs-svw-nav").is_hidden() and page.locator(".rs-svw-step").is_hidden()
     _run(tmp_path, body, panoramax={"features": photos})
+
+
+def test_the_photos_that_the_sequence_links_to_have_arrows_even_when_they_are_farther_than_20_m(tmp_path):
+    """A car that takes one photo every 2 seconds is 28 to 34 m from the next photo: the 20 m of the steps reaches none, but the sequence links the photos, so there is an arrow
+    ahead (to the next photo) and one behind (to the previous one). Without the links there is none (the result before the links were used)."""
+    lats = [59.30473, 59.30500, 59.30527]                                       # 0.00027 degrees of latitude are 30 m
+    linked = [_photo(i + 1, 18.0, lat, 0, prev=i if i > 0 else None, next=i + 2 if i < 2 else None) for i, lat in enumerate(lats)]
+    unlinked = [_photo(i + 1, 18.0, lat, 0) for i, lat in enumerate(lats)]
+
+    def arrows(page):
+        return sorted(round(float(b)) for b in page.eval_on_selector_all(".rs-svw-nav button", "bs => bs.map(b => b.dataset.bearing)"))
+
+    def with_links(page, asked):
+        _pick(page, "panoramax")
+        page.wait_for_function("window.__psv")
+        assert page.evaluate("window.__psv.panorama") == "https://pics.example/p2/sd.jpg"
+        assert arrows(page) == [0, 180]
+        assert page.eval_on_selector_all(".rs-svw-nav button", "bs => bs.map(b => b.title)") in (["The photo 30 m away", "The photo 30 m away"], ["The photo 29 m away", "The photo 29 m away"])
+        page.click(".rs-svw-nav button[data-bearing^='0']")                      # along the sequence: the next photo, and its own arrows
+        page.wait_for_function("window.__psvgo && window.__psvgo[0].endsWith('/p3/sd.jpg')", timeout=5000)
+        page.wait_for_function("document.querySelectorAll('.rs-svw-nav button').length === 1", timeout=5000)      # p3 has a previous photo (p2) and no next one
+    _run(tmp_path, with_links, panoramax={"features": linked})
+
+    def without_links(page, asked):
+        _pick(page, "panoramax")
+        page.wait_for_function("window.__psv")
+        assert arrows(page) == []
+    _run(tmp_path, without_links, panoramax={"features": unlinked})
+
+
+def test_a_linked_photo_that_the_search_did_not_answer_is_asked_for_and_has_an_arrow_at_any_distance(tmp_path):
+    """The next photo of the sequence is 120 m away: outside every box that was loaded. The viewer asks for that one item and draws the arrow (no limit of distance)."""
+    here = _photo(1, 18.0, 59.30500, 0, next=2)
+    far = _photo(2, 18.0, 59.30608, 0, prev=1)                                   # 0.00108 degrees of latitude are 120 m; served as an item, not in the search answer
+
+    def body(page, asked):
+        _pick(page, "panoramax")
+        page.wait_for_function("window.__psv")
+        page.wait_for_function("document.querySelectorAll('.rs-svw-nav button').length === 1", timeout=5000)
+        assert any(u.endswith("/api/collections/c1/items/p2") for u in asked)
+        assert round(float(page.eval_on_selector(".rs-svw-nav button", "b => b.dataset.bearing"))) == 0
+        page.click(".rs-svw-nav button")
+        page.wait_for_function("window.__psvgo && window.__psvgo[0].endsWith('/p2/sd.jpg')", timeout=5000)
+    _run(tmp_path, body, panoramax={"features": [here]}, items={"p2": far})
 
 
 def test_a_photo_that_looks_aside_from_the_road_is_shown_with_a_note_and_has_arrows_to_its_neighbours(tmp_path):
