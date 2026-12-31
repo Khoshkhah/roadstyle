@@ -70,7 +70,7 @@ fn strip(c: &[Vec<f64>], azimuth: f64) -> Option<Ring> {
     let az = azimuth.to_radians();
     let (ox, oy) = (az.sin() * WALL_M / (M_DEG * k), az.cos() * WALL_M / M_DEG);          // outward, in degrees
     let (dx, dy) = ((b[0] - a[0]) * k, b[1] - a[1]);
-    let n = match dx.hypot(dy) { n if n > 0.0 => n, _ => 1.0 };
+    let n = match roadstyle_model::geom::hypot(dx, dy) { n if n > 0.0 => n, _ => 1.0 };
     let (ex, ey) = (dx / n * WALL_M / (M_DEG * k), dy / n * WALL_M / M_DEG);                // along the wall, in degrees
     let (a0, b0) = ([a[0] - ex, a[1] - ey], [b[0] + ex, b[1] + ey]);
     Some(vec![a0, b0, [b0[0] + ox, b0[1] + oy], [a0[0] + ox, a0[1] + oy], a0])

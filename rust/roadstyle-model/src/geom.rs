@@ -6,6 +6,12 @@ use serde_json::{json, Value};
 type Pt = [f64; 2];
 type Ring = Vec<Pt>;
 
+/// The length of (x, y), with the same bits on each platform: `sqrt` is exact by IEEE 754. `f64::hypot` is the C library's, and the last bit differs
+/// between two builds of glibc (Ubuntu 26.04's amd64v3 package, 2026-11-12), which turned a tie of the rounded coordinates the other way (clippy.toml refuses it).
+pub fn hypot(x: f64, y: f64) -> f64 {
+    (x * x + y * y).sqrt()
+}
+
 pub enum Geom {
     Point(Pt),
     LineString(Vec<Pt>),

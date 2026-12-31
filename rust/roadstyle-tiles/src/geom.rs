@@ -86,7 +86,7 @@ pub(crate) fn line_parts(ls: Vec<Vec<P>>, clip: Option<(f64, f64)>) -> Vec<Vec<[
 }
 
 pub(crate) fn length(l: &[P]) -> f64 {
-    l.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum()
+    l.windows(2).map(|w| roadstyle_model::geom::hypot(w[1][0] - w[0][0], w[1][1] - w[0][1])).sum()
 }
 
 /// The distance from p to the segment ab.
@@ -94,7 +94,7 @@ pub(crate) fn seg_dist(p: P, a: P, b: P) -> f64 {
     let d = [b[0] - a[0], b[1] - a[1]];
     let l2 = d[0] * d[0] + d[1] * d[1];
     let t = if l2 == 0.0 { 0.0 } else { (((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / l2).clamp(0.0, 1.0) };
-    (p[0] - a[0] - t * d[0]).hypot(p[1] - a[1] - t * d[1])
+    roadstyle_model::geom::hypot(p[0] - a[0] - t * d[0], p[1] - a[1] - t * d[1])
 }
 
 /// Douglas-Peucker: the points of the line that keep it within `tol` of the original (shapely's simplify).

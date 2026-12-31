@@ -256,7 +256,7 @@ impl<'a> Bridges<'a> {
         let group = groups_of(reps.len(), &at);
         let lens: Vec<f64> = reps.iter().map(|r| {
             let kx = 111320.0 * r.c[0][1].to_radians().cos();
-            r.c.windows(2).map(|w| ((w[1][0] - w[0][0]) * kx).hypot((w[1][1] - w[0][1]) * 111320.0)).sum::<f64>()
+            r.c.windows(2).map(|w| roadstyle_model::geom::hypot((w[1][0] - w[0][0]) * kx, (w[1][1] - w[0][1]) * 111320.0)).sum::<f64>()
         }).collect();
         let mut group_len = vec![0.0; group.iter().copied().max().unwrap_or(0)];
         for (l, g) in lens.iter().zip(&group) {

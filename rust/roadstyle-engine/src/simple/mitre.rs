@@ -10,7 +10,7 @@ pub(crate) const ITEM_JOIN_M: f64 = 2.0;
 /// _unit: the unit vector from a to b in metres east and north, and its length.
 pub(crate) fn unit(a: &Pt, b: &Pt, lat: f64) -> ((f64, f64), f64) {
     let (x, y) = ((b[0] - a[0]) * 111320.0 * lat.to_radians().cos(), (b[1] - a[1]) * 111320.0);
-    let n = x.hypot(y);
+    let n = roadstyle_model::geom::hypot(x, y);
     (if n > 0.0 { (x / n, y / n) } else { (0.0, 0.0) }, n)
 }
 
@@ -182,7 +182,7 @@ fn mitre_items(items: &mut [Item], xy: &impl Fn(&Pt) -> (f64, f64)) {
                         }
                         let (q, v, kk, w) = side(&items[j], !first);
                         let (v, w) = ((-v.0, -v.1), -w);
-                        if (q.0 - p.0).hypot(q.1 - p.1) > ITEM_JOIN_M {
+                        if roadstyle_model::geom::hypot(q.0 - p.0, q.1 - p.1) > ITEM_JOIN_M {
                             continue;
                         }
                         let dot = u.0 * v.0 + u.1 * v.1;

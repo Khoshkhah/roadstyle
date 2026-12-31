@@ -236,7 +236,7 @@ pub const MATCH_M: f64 = 5.0;
 
 /// The distance in metres between two `[lon, lat]` positions that are near each other.
 pub fn metres_between(a: [f64; 2], b: [f64; 2]) -> f64 {
-    ((a[0] - b[0]) * 111320.0 * a[1].to_radians().cos()).hypot((a[1] - b[1]) * 111320.0)
+    roadstyle_model::geom::hypot((a[0] - b[0]) * 111320.0 * a[1].to_radians().cos(), (a[1] - b[1]) * 111320.0)
 }
 
 /// The ramp parameter `t` of the smoothstep `u = t² (3 − 2t)`: the inverse of the smoothstep, `t = 1/2 − sin(asin(1 − 2u) / 3)`. The two ends are exact (0 and 1: no sliver of a piece).
