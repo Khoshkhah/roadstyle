@@ -234,33 +234,45 @@ fn number(keys: &mut Vec<String>, key_at: &mut Numbers<String>, vals: &mut Vec<V
 /// 1 px of a 512 px tile, in tile units.
 pub(crate) const PX: f64 = EXTENT / 512.0;
 
-/// Rule B (docs/design/tile_v2_plan.md, step 3b), for the pieces of a tile below the last zoom: a road whose pieces together are under
-/// 1 px is left out (its casing and its fill each count: the longer one decides), unless it goes out of the tile (its length here is
-/// a cut) or into another pixel (a street of many short roads must stay one line: the kept ones leave gaps under 1 px); and a casing end
-/// piece (a seam, with or without lap) under 1 px is left out. Every fill and every casing body stays.
-pub(crate) fn drop_tiny(layer: &Layer, made: &mut Vec<(&Feat, u32, Vec<u32>, Vec<Vec<[i32; 2]>>)>) {
+/// What `drop_tiny` knows of a road in a tile.
+#[derive(Default)]
+struct Road {
+    /// the length of each kind of piece (casing, fill), in tile units
+    len: HashMap<Option<u32>, f64>,
+    /// the pixel of the first point
+    cell: Option<[i32; 2]>,
+    /// the edge of the tile's buffer cuts it (its length here is not its length), or it goes from one pixel into another
+    stays: bool,
+}
+
+/// Rule B (docs/design/tile_speed.md), for the pieces of a tile below the last zoom: a road whose pieces together are under 1 px (its
+/// casing and its fill each count: the longer one decides) is left out, unless the edge of the tile's buffer (`lo`, `hi`) cuts it or it
+/// goes from one pixel into another: a street of many short roads must stay one line, and the kept roads leave gaps under 1 px. Both
+/// directions of a street stay: each is one half of its width. A casing end piece (a seam, with or without lap) under 1 px is left out.
+/// Every fill and every casing body of a kept road stays.
+pub(crate) fn drop_tiny(layer: &Layer, made: &mut Vec<(&Feat, u32, Vec<u32>, Vec<Vec<[i32; 2]>>)>, lo: f64, hi: f64) {
     let key = |k: &str| layer.keys.iter().position(|x| x == k).map(|k| k as u32);
     use roadstyle_model::mark::Mark;
     let kind = key(Mark::PieceKind.name());
     let seam = key(Mark::Seam.name());
     let len = |parts: &Vec<Vec<[i32; 2]>>| parts.iter().map(|l| length(&l.iter().map(|p| [p[0] as f64, p[1] as f64]).collect::<Vec<P>>())).sum::<f64>();
     let get = |f: &Feat, k: u32| f.props.iter().find(|p| p.0 == k).map(|p| p.1);
-    // by road (a feature's id): the length of each kind of piece, whether it leaves the tile or its first pixel, and that pixel
-    let mut roads: HashMap<u64, (HashMap<Option<u32>, f64>, bool, Option<[i32; 2]>)> = HashMap::new();
+    let (lo, hi) = (lo.ceil() as i32, hi.floor() as i32);
+    let mut roads: HashMap<u64, Road> = HashMap::new();
     let lens: Vec<f64> = made.iter().map(|m| len(&m.3)).collect();
     for (m, l) in made.iter().zip(&lens) {
         let Some(e) = m.0.id else { continue };
         let r = roads.entry(e).or_default();
-        *r.0.entry(kind.and_then(|k| get(m.0, k))).or_default() += l;
+        *r.len.entry(kind.and_then(|k| get(m.0, k))).or_default() += l;
         for p in m.3.iter().flatten() {
             let cell = p.map(|v| v.div_euclid(PX as i32));
-            r.1 |= p[0] < 0 || p[0] > EXTENT as i32 || p[1] < 0 || p[1] > EXTENT as i32 || *r.2.get_or_insert(cell) != cell;
+            r.stays |= p.iter().any(|&v| v <= lo || v >= hi) || *r.cell.get_or_insert(cell) != cell;
         }
     }
     let mut lens = lens.into_iter();
     made.retain(|m| {
         let l = lens.next().unwrap();
-        let tiny_road = m.0.id.is_some_and(|e| { let r = &roads[&e]; !r.1 && r.0.values().all(|&v| v < PX) });
+        let tiny_road = m.0.id.is_some_and(|e| { let r = &roads[&e]; !r.stays && r.len.values().all(|&v| v < PX) });
         !tiny_road && !(seam.is_some_and(|s| get(m.0, s).is_some()) && l < PX)
     });
 }

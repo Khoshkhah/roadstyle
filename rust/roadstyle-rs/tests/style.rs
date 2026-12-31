@@ -126,7 +126,7 @@ fn tiles_hash(area: &Path) -> String {
 #[test]
 fn monaco_tiles() {
     let area = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/data/monaco");
-    assert_eq!(tiles_hash(&area), "468315922af711afb5f52e9a0bb4b24786383340ae0c82ef2d20cb37d4cce48e");
+    assert_eq!(tiles_hash(&area), "3eb33cb5579637b5d74015b74b071e5d75deb6bc674828ab1c57a5e42ed97bc8");
 }
 
 /// The sea of Monaco (a polygon) is cut to the area's boundary (2026-10-25, duckosm::clip_to_boundary): before, it was in the tiles at

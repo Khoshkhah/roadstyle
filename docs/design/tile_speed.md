@@ -111,11 +111,21 @@ road features in 3.15 MB. So the roads cost about 0.8 s now and about 0.6 s with
 
 ## Tiny pieces at low zoom (rule B)
 
-Below the last zoom, the encoder leaves out a road whose pieces are together under 1 px (8 of 4096 units), unless the road leaves the
-tile, and a casing end piece (`__rs_seam`) under 1 px. It keeps every fill piece and every casing body piece. A rule that dropped all
+Below the last zoom, the encoder leaves out a road whose pieces are together under 1 px (8 of 4096 units), unless the edge of the
+tile's buffer cuts the road, and a casing end piece (`__rs_seam`) under 1 px. It keeps every fill piece and every casing body piece. A rule that dropped all
 pieces under 1 px made visible breaks in streets. A road under 1 px also stays when it goes from one pixel into the next: many
 short roads can be one street (Portland, Oregon: the middle road is 22 to 54 m long, and 1 px at z10 is 55 m), and before 2026-12-31 such
-a street left the map at low zoom. The roads that stay leave gaps under 1 px. Burnaby, 4 MapLibre workers, flat views, median of 5 (`.claude/tile-lag/ruleB/`):
+a street left the map at low zoom. The roads that stay leave gaps under 1 px. Both directions of a street stay, because each is one half
+of its width: a version that kept one of them made thin, uneven streets. The roads that stay cost this (roads only, before → after):
+
+| Zoom | Burnaby, KB of 3 x 3 tiles | Tartu, limit → measured, KB | Vancouver, time to a complete map, median of 5 |
+|---|---|---|---|
+| z10 | 103 → 158 | 65 → 89 | 327 → 344 ms |
+| z11 | 530 → 658 | 161 → 208 | 630 → 731 ms |
+| z12 | 704 → 806 | 229 → 253 | 947 → 986 ms |
+| z13 | 1,233 → 1,280 | 641 → 654 | 660 → 656 ms |
+
+The first form of the rule, Burnaby, 4 MapLibre workers, flat views, median of 5 (`.claude/tile-lag/ruleB/`):
 
 | View | Before | After | `simple` features | MB | Pixels that differ |
 |---|---|---|---|---|---|
