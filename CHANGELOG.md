@@ -13,6 +13,9 @@ All notable changes to **roadstyle** are documented here. The format is based on
 ### Fixed
 
 - **A street of many short roads stays on the map at low zoom.** Below the last zoom, the tiles left out each road under 1 px. In a network that is cut at each driveway (Portland, Oregon: 1 px at zoom 10 is 55 m, the middle road is 22 to 54 m), whole streets were gone or had large gaps. Now a road under 1 px stays when it goes from one pixel into the next, so the gaps are under 1 px.
+- **The camera limit follows a style that comes later, again.** A JavaScript host page with `dashboard.boundary.limit: true` gets its boundary with `rs.setStyle`. Since 0.31.0 the limit read only `boundary.bounds`, which the page writer of roadstyle gives, so such a page had no limit. With no `bounds`, the limit is now the box of the style's own boundary.
+- **`roadstyle snapshot` draws the map with Chromium 159 and later.** The program starts Chromium with no GPU, and these versions then have WebGL only with the flag `--enable-unsafe-swiftshader`. So the picture was white, with no warning. The program now gives the flag, as Playwright (and so `rs.snapshot`) does. Tests: `tests/test_snapshot_rust.py`.
+- **The engine makes the same bytes on each Linux system.** Lengths came from the C library's `hypot`, and its last bit differs between two builds of glibc (Ubuntu 26.04 has a different one for new processors). In Tartu, 4 of 113,736 pieces differed by 1e-7 degrees or less. The engine now uses `sqrt`, which is exact on each system.
 
 ## [0.31.1] - 2026-12-14
 
