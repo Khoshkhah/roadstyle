@@ -236,7 +236,8 @@ pub(crate) const PX: f64 = EXTENT / 512.0;
 
 /// Rule B (docs/design/tile_v2_plan.md, step 3b), for the pieces of a tile below the last zoom: a road whose pieces together are under
 /// 1 px is left out (its casing and its fill each count: the longer one decides), unless it goes out of the tile (its length here is
-/// a cut); and a casing end piece (a seam, with or without lap) under 1 px is left out. Every fill and every casing body stays.
+/// a cut) or into another pixel (a street of many short roads must stay one line: the kept ones leave gaps under 1 px); and a casing end
+/// piece (a seam, with or without lap) under 1 px is left out. Every fill and every casing body stays.
 pub(crate) fn drop_tiny(layer: &Layer, made: &mut Vec<(&Feat, u32, Vec<u32>, Vec<Vec<[i32; 2]>>)>) {
     let key = |k: &str| layer.keys.iter().position(|x| x == k).map(|k| k as u32);
     use roadstyle_model::mark::Mark;
@@ -244,14 +245,17 @@ pub(crate) fn drop_tiny(layer: &Layer, made: &mut Vec<(&Feat, u32, Vec<u32>, Vec
     let seam = key(Mark::Seam.name());
     let len = |parts: &Vec<Vec<[i32; 2]>>| parts.iter().map(|l| length(&l.iter().map(|p| [p[0] as f64, p[1] as f64]).collect::<Vec<P>>())).sum::<f64>();
     let get = |f: &Feat, k: u32| f.props.iter().find(|p| p.0 == k).map(|p| p.1);
-    // by road (a feature's id): the length of each kind of piece, and whether a point is out of the tile
-    let mut roads: HashMap<u64, (HashMap<Option<u32>, f64>, bool)> = HashMap::new();
+    // by road (a feature's id): the length of each kind of piece, whether it leaves the tile or its first pixel, and that pixel
+    let mut roads: HashMap<u64, (HashMap<Option<u32>, f64>, bool, Option<[i32; 2]>)> = HashMap::new();
     let lens: Vec<f64> = made.iter().map(|m| len(&m.3)).collect();
     for (m, l) in made.iter().zip(&lens) {
         let Some(e) = m.0.id else { continue };
         let r = roads.entry(e).or_default();
         *r.0.entry(kind.and_then(|k| get(m.0, k))).or_default() += l;
-        r.1 |= m.3.iter().flatten().any(|p| p[0] < 0 || p[0] > EXTENT as i32 || p[1] < 0 || p[1] > EXTENT as i32);
+        for p in m.3.iter().flatten() {
+            let cell = p.map(|v| v.div_euclid(PX as i32));
+            r.1 |= p[0] < 0 || p[0] > EXTENT as i32 || p[1] < 0 || p[1] > EXTENT as i32 || *r.2.get_or_insert(cell) != cell;
+        }
     }
     let mut lens = lens.into_iter();
     made.retain(|m| {

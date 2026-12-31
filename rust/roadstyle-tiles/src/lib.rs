@@ -591,6 +591,18 @@ mod tests {
     }
 
     #[test]
+    fn a_street_of_short_roads_has_no_gap_of_a_pixel() {
+        // 200 roads of 0.14 px, one after another: the kept ones cross from one pixel into the next, and most are left out
+        let at = |i: i64| 10.0 + i as f64 * 0.1;
+        let fs: Vec<_> = (0..200).map(|i| (i, 1, false, [[at(i), 10.0], [at(i + 1), 10.0]])).collect();
+        let kept: Vec<bool> = fs.iter().map(|f| !pieces(0, 0, 0, &[*f]).is_empty()).collect();
+        let px = 360.0 / 512.0;
+        let gap = kept.split(|k| *k).map(|g| g.len() as f64 * 0.1 / px).fold(0.0, f64::max);
+        let n = kept.iter().filter(|k| **k).count();
+        assert!(gap < 1.0 && (20..60).contains(&n), "gap {gap} px, {n} of 200 roads stay");
+    }
+
+    #[test]
     fn a_road_that_goes_out_of_the_tile_stays() {
         // 0.1 degrees across the line between the tiles 1/0/0 and 1/1/0: a cut of 0.07 px at each side
         let across = [[-0.05, 10.0], [0.05, 10.0]];
