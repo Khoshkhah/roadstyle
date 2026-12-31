@@ -60,8 +60,8 @@ fn each_bad_option_has_its_kind() {
 
 #[test]
 fn a_limit_names_what_it_counts() {
-    let e = EngineError::Limit { what: Limit::Roads, found: 200_001, max: 200_000 };
-    assert!(e.to_string().contains("200001 roads"), "{e}");
+    let e = EngineError::Limit { what: Limit::Roads, found: 400_001, max: roadstyle_rs::MAX_ROADS };
+    assert!(e.to_string().contains("400001 roads") && e.to_string().contains("at most 400000"), "{e}");
 }
 
 #[test]

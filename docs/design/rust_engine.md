@@ -84,6 +84,8 @@ It is also faster: Tartu's style 5.8 s to 5.1 s, Monaco's style 1.1 s to 0.7 s.
 
 `MAX_ROADS` is now 200,000, not 100,000. This number is an estimate, not a measurement. In the earlier measurements, the WebAssembly module used 0.65 to 0.77 times the native peak. Thus Tartu needs about 14 KB for each road, and 200,000 roads need about 2.8 GB of the 4 GB that a browser gives. Before the limit goes higher, measure a larger area in a browser.
 
+Since 2026-12-31 this limit is only for the WebAssembly module. A map that Python or Rust builds on a computer can have 400,000 roads, because the browser gets the finished tiles. Measured in Chrome with a page of Toronto: 322,832 roads load in 8.3 s and take 2.5 GB in the browser; 183,247 roads take 5.6 s and 2.3 GB.
+
 What is left: each text value in the properties (colors, classes) is its own string. A value type with one copy of each text would cut more, but the layers read `serde_json::Value`, so that change is larger.
 
 ## Data-driven colour and width (2026-10-23)

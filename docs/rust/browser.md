@@ -60,7 +60,7 @@ The tile format is MLT by default, as for every other way to make tiles. Use `"m
 
 The JSON of a look (`toJson`) is a format to save and load a look, not an API. Its inner fields change between versions. Do not read or change them. Give your keywords to `resolveLook`, or change a saved look with `withArg`.
 
-`roads` is the bytes of a GeoParquet file: the geometry as WKB in EPSG:4326, and the columns of [the data contract](../get-started.md#what-your-data-needs). An error is a thrown `Error` with a message that tells what is wrong. The engine takes at most 200,000 roads (`MAX_ROADS`).
+`roads` is the bytes of a GeoParquet file: the geometry as WKB in EPSG:4326, and the columns of [the data contract](../get-started.md#what-your-data-needs). An error is a thrown `Error` with a message that tells what is wrong. In the browser, the engine takes at most 200,000 roads (`MAX_ROADS`). On a computer the limit is 400,000.
 
 ## Draw a style with the roads in it
 

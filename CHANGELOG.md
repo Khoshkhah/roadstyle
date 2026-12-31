@@ -6,6 +6,10 @@ All notable changes to **roadstyle** are documented here. The format is based on
 
 ## [Unreleased]
 
+### Changed
+
+- **A map that you build on a computer can have 400,000 roads, not 200,000.** The old limit was for the engine in the browser, which needs memory for each road. A page that Python or Rust builds gives the browser the finished tiles. Measured in Chrome with Toronto: 322,832 roads load in 8.3 s and take 2.5 GB. The engine in the browser keeps the limit of 200,000.
+
 ### Fixed
 
 - **A street of many short roads stays on the map at low zoom.** Below the last zoom, the tiles left out each road under 1 px. In a network that is cut at each driveway (Portland, Oregon: 1 px at zoom 10 is 55 m, the middle road is 22 to 54 m), whole streets were gone or had large gaps. Now a road under 1 px stays when it goes from one pixel into the next, so the gaps are under 1 px.
