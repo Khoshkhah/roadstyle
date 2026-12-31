@@ -1,5 +1,5 @@
 //! The style must be byte for byte the style of geolibre-roadstyle's Rust port at commit 0806ac2 (its `inline_style`, natively, from the
-//! same inputs), with twenty changes:
+//! same inputs), with twenty-one changes:
 //! - the building heights follow rule C (the higher of the height tag and the levels, features.rs), not 0806ac2's rule A (the height
 //!   tag first): on 2026-10-23 the `height` of 15 buildings of Monaco and 355 of Tartu;
 //! - the slots have Python's key order (__rs_cls before __rs_arw, tests/colors.rs): the same data, other bytes;
@@ -49,6 +49,8 @@
 //! - overlay colours (2026-11-25, docs/design/tile_speed.md): only a live style reads rsColor's colours of an overlay (the feature state
 //!   `rs_c`). A baked style, as here, lost the overlay colour's `["coalesce", ["get", ["to-string", ["id"]], {}], colour]` and has the colour
 //!   alone. Only the colour paint of the overlay layers changed; the tiles are the same.
+//! - lengths by `sqrt` (2026-12-31, roadstyle_model::geom::hypot): the C library's `hypot` differs in the last bit between two builds of glibc, so
+//!   Tartu had other bytes on the CI runner. A few points of `simple` moved by 1e-7 degrees or less, and a few slots have one doubled last point more or less; no layer changed.
 //!
 //! The reference styles are too large for git (Monaco 26 MB, Tartu 151 MB), so the test compares their SHA-256. `tests/old_style.sh`
 //! makes 0806ac2's style again, to see a difference.
@@ -77,7 +79,7 @@ fn style_hash(area: &Path) -> String {
 #[test]
 fn monaco_style() {
     let area = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/data/monaco");
-    assert_eq!(style_hash(&area), "fda1ab156f131a7ecd7e194ceb86197f45f966df8346e8b50efae1ea3f872f20");
+    assert_eq!(style_hash(&area), "4aaadb8cf2309ef56a9371db06b3f899e9c135044b4bd45c2ce9362bbd152ee9");
 }
 
 /// Tartu's inputs are not in git: get them with `tests/get_goldens.sh`, then `cargo test --release -- --ignored`.
@@ -86,7 +88,7 @@ fn monaco_style() {
 fn tartu_style() {
     let area = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/data/tartu");
     assert!(area.join("roads.parquet").exists(), "{}: no Tartu inputs, run tests/get_goldens.sh", area.display());
-    assert_eq!(style_hash(&area), "d62947443377f40e69e7a9b6a657524b616b33d07e6ccb6ff94007299a2a6ddc");
+    assert_eq!(style_hash(&area), "d2294a7b79bbb1013b865f75a79f2da8802d0c2e8c52b8a7663f2217f77caef9");
 }
 
 /// The vector tiles (tiled_from_parquet): the SHA-256 of the style and of every tile of the roads' box at zooms 12, 14 and 15 (each tile with
@@ -151,5 +153,5 @@ fn the_sea_is_cut_at_the_boundary() {
 fn tartu_tiles() {
     let area = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/data/tartu");
     assert!(area.join("roads.parquet").exists(), "{}: no Tartu inputs, run tests/get_goldens.sh", area.display());
-    assert_eq!(tiles_hash(&area), "b9d1e7f997881acac8bc5657b1ccde0ebbdb103591be545dc3166d457108c330");
+    assert_eq!(tiles_hash(&area), "9ef0205570982d512643c7462d1ebc154de7eeb722782392a3c60e95f28ae38a");
 }

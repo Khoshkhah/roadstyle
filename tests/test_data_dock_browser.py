@@ -173,6 +173,7 @@ def test_the_line_the_guard_the_light_and_a_row(tmp_path):
             page.wait_for_timeout(200)
             assert "Found: DROP" in page.inner_text("#rs-dock .rs-dd-err") and page.evaluate("window.queries.length") == n
             # a result of names: its roads through the host's roadsBy; a row click selects them
+            page.evaluate("rs.select(null)")                                                 # road 2 is selected, and the selected road is not in the blue set
             page.evaluate("data.run('SELECT name FROM edges')")
             page.wait_for_function("window.lights.at(-1) === 2")
             page.click("#rs-dock tbody tr >> nth=0")

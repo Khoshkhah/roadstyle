@@ -133,8 +133,9 @@ pub struct Picture {
 pub fn snapshot(page: &Path, out: &Path, camera: &Camera, shot: &Shot) -> Result<Picture, SnapshotError> {
     let url = format!("file://{}", std::path::absolute(page)?.display());
     let options = LaunchOptions::default_builder().path(Some(find_browser()?)).headless(true)
-        // as Playwright's launch: no sandbox, no scroll bars in the picture
-        .sandbox(false).args(vec![std::ffi::OsStr::new("--hide-scrollbars")])
+        // as Playwright's launch: no sandbox, no scroll bars in the picture, WebGL in software. headless_chrome
+        // gives --disable-gpu; from Chromium 159 on there is then WebGL only with this flag, and without WebGL MapLibre makes no map (a white picture)
+        .sandbox(false).args(["--hide-scrollbars", "--enable-unsafe-swiftshader"].map(std::ffi::OsStr::new).to_vec())
         .window_size(Some((shot.width, shot.height))).idle_browser_timeout(shot.timeout + shot.settle + ANSWER)
         .build().map_err(|e| SnapshotError::Launch(e.to_string()))?;
     let browser = Browser::new(options).map_err(|e| SnapshotError::Launch(e.to_string()))?;

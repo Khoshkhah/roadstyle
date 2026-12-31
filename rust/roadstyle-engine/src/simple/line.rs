@@ -28,7 +28,7 @@ impl Line {
         let mut s = 0.0;
         cum.push(0.0);
         for w in xy.windows(2) {
-            s += (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
+            s += roadstyle_model::geom::hypot(w[1][0] - w[0][0], w[1][1] - w[0][1]);
             cum.push(s);
         }
         Line { xy, cum, lon0, lat0, kx }

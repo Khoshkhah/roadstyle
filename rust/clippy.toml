@@ -1,0 +1,4 @@
+disallowed-methods = [
+    # the C library's hypot gives another last bit on another system, and the engine's output must be the same bytes everywhere
+    { path = "f64::hypot", reason = "use roadstyle_model::geom::hypot (the same bits on each platform)" },
+]

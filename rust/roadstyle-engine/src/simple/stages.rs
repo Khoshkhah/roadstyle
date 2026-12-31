@@ -98,7 +98,7 @@ pub(crate) fn end_stub(q: Piece, roads: &Roads) -> Vec<Piece> {
     let first = at(&c[0], &e[0]);
     let (end, prev) = if first { (c[0], c[1]) } else { (c[c.len() - 1], c[c.len() - 2]) };
     let m = if q.cap(roads) == Some(Cap::Square) { 0.5 } else { 0.05 };
-    let d = ((prev[0] - end[0]) * 111320.0 * end[1].to_radians().cos()).hypot((prev[1] - end[1]) * 111320.0);
+    let d = roadstyle_model::geom::hypot((prev[0] - end[0]) * 111320.0 * end[1].to_radians().cos(), (prev[1] - end[1]) * 111320.0);
     let k = (m / d.max(1e-6)).min(1.0);
     let inner = [end[0] + (prev[0] - end[0]) * k, end[1] + (prev[1] - end[1]) * k];
     let stub = if first { vec![end, inner] } else { vec![inner, end] };

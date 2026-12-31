@@ -19,6 +19,7 @@ function _bdShape(){
   }
   return all.length ? {rings, all} : null;
 }
+const _bdBox = all => all.reduce(([w, s, e, n], [x, y]) => [Math.min(w, x), Math.min(s, y), Math.max(e, x), Math.max(n, y)], [180, 90, -180, -90]);
 // The boundary of the style of the moment: at the start, and again for a new style (rs.setStyle). The shade and the limits of the old style go, and
 // the new style's own come if it has a boundary source. The handlers are made once and read the limits of the moment.
 let _bdBound = false, _bdLim = null, _bdZoom = null;
@@ -48,9 +49,11 @@ export function initBoundary(){
     if(map.getSource("rs-boundary-dim")) map.removeSource("rs-boundary-dim");
     if(_bdLim){ _bdLim = null; _bdZoom = null; map.setMinZoom(null); }
     const shape = _bdShape();
-    if(rules.limit && rules.bounds){
-      // the box of the limit's area: the page writer gives it (boundary_limit: true takes boundary's, else the area that the page gives)
-      const [w, s, e, n] = rules.bounds;
+    // the box of the limit's area: the page writer gives it (boundary_limit: true takes boundary's, else the area that the page gives). A JavaScript
+    // host page whose style comes later (rs.setStyle) has no page writer: the box is the one of the style's own boundary
+    const area = rules.bounds || (shape && _bdBox(shape.all));
+    if(rules.limit && area){
+      const [w, s, e, n] = area;
       // the center stays inside the bounds and their margin; the lowest zoom is `zoom_out` levels under the zoom that fits the boundary
       const px = (e - w) * rules.limit_pad, py = (n - s) * rules.limit_pad;
       _bdLim = {lo: [w - px, s - py], hi: [e + px, n + py]};

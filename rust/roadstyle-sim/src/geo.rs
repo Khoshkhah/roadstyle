@@ -12,7 +12,7 @@ pub fn delta_m(a: [f64; 2], b: [f64; 2]) -> [f64; 2] {
 
 pub fn dist_m(a: [f64; 2], b: [f64; 2]) -> f64 {
     let d = delta_m(a, b);
-    d[0].hypot(d[1])
+    (d[0] * d[0] + d[1] * d[1]).sqrt()
 }
 
 /// The point that is (east, north) metres from p.

@@ -18,7 +18,7 @@ fn to_line(p: [i64; 2], l: &[[i64; 2]]) -> f64 {
         let (a, b) = ([w[0][0] as f64, w[0][1] as f64], [w[1][0] as f64, w[1][1] as f64]);
         let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
         let t = if dx == 0.0 && dy == 0.0 { 0.0 } else { (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0) };
-        (p[0] - a[0] - t * dx).hypot(p[1] - a[1] - t * dy)
+        ((p[0] - a[0] - t * dx).powi(2) + (p[1] - a[1] - t * dy).powi(2)).sqrt()
     }).fold(f64::INFINITY, f64::min)
 }
 

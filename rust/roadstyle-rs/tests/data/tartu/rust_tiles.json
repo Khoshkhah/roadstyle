@@ -16,7 +16,7 @@
         "line",
         "roads",
         "a94a0337c58323bc",
-        "594de9f1da1dfe5e",
+        "bfd596f040f34e1b",
         "80a0a620e1edb4a9"
       ],
       [
@@ -24,7 +24,7 @@
         "line",
         "roads",
         "f26422c8d7737e6c",
-        "589556466b97daa9",
+        "36dcf48138f1ff9e",
         "80a0a620e1edb4a9"
       ],
       [
@@ -61,21 +61,21 @@
       "roadstyle:contract": "d4735e3a265e16ee",
       "roadstyle:arrows": "42d2b70866ba77b8"
     },
-    "hash": "320c3b413f7fd3ed"
+    "hash": "f6d72bcc7e146cd9"
   },
   "tiles": {
     "z12": {
       "simple": {
         "tiles": 6,
-        "features": 8754,
-        "hash": "ea051d85b7ccc590"
+        "features": 9122,
+        "hash": "fde68b7218fe7311"
       }
     },
     "z14": {
       "simple": {
         "tiles": 9,
-        "features": 18706,
-        "hash": "15fe6ba14dd25dcf"
+        "features": 16689,
+        "hash": "98dafc2c260ec876"
       },
       "slots": {
         "tiles": 9,
@@ -86,8 +86,8 @@
     "z15": {
       "simple": {
         "tiles": 9,
-        "features": 14122,
-        "hash": "5d7e52954e9351c9"
+        "features": 12221,
+        "hash": "d13a1092b8427ecf"
       },
       "slots": {
         "tiles": 9,

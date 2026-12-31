@@ -15,7 +15,7 @@
       "line",
       "simple",
       "b7cf11813e537461",
-      "90f8ca755b9f56ea",
+      "7e03c79e139d5bbb",
       "f61343b045b32d9b"
     ],
     [
@@ -23,7 +23,7 @@
       "line",
       "simple",
       "278bdfc8da6323c3",
-      "589556466b97daa9",
+      "36dcf48138f1ff9e",
       "f61343b045b32d9b"
     ],
     [
@@ -31,7 +31,7 @@
       "line",
       "roads",
       "3a1b5d6463213abf",
-      "883389a0a2e9fc2a",
+      "27ebebd2ed23266e",
       "477f326fbc86a340"
     ],
     [
@@ -55,7 +55,7 @@
       "line",
       "roads",
       "62d60bed28084788",
-      "a487a4196db1fe7e",
+      "9e2b6820cceadbe7",
       "477f326fbc86a340"
     ]
   ],
@@ -68,12 +68,12 @@
     "simple": [
       "geojson",
       113736,
-      "a9e90284535c73f3"
+      "e3b3cb31fd47d8b7"
     ],
     "slots": [
       "geojson",
       16703,
-      "e583f631cf2a7005"
+      "01bf02aba6f3f105"
     ]
   },
   "metadata": {
@@ -84,7 +84,7 @@
     "roadstyle:controls": "13b74d5d7142a722",
     "roadstyle:generation": "f65f2fa935673aa4"
   },
-  "hash": "5614790ff593f020",
+  "hash": "7ccf82e6d3ee1a18",
   "road_table": {
     "rows": 64828,
     "columns": [
@@ -126,7 +126,7 @@
     }
   },
   "text": {
-    "bytes": 95198311,
-    "sha16": "5614790ff593f020"
+    "bytes": 95195815,
+    "sha16": "7ccf82e6d3ee1a18"
   }
 }
