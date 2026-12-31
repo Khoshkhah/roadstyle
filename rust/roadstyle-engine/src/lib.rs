@@ -49,7 +49,12 @@ use serde_json::{json, Value};
 /// before the typed sources, docs/design/rust_engine.md), and the wasm module used 0.65 to 0.77 times the native peak in the earlier
 /// measurements: about 14 KB a road, so 200,000 roads are about 2.8 GB.
 /// ponytail: an estimate from Tartu only; measure a larger area in a browser before the limit goes higher.
+#[cfg(target_arch = "wasm32")]
 pub const MAX_ROADS: usize = 200_000;
+/// The most roads of one map that this computer builds. The browser gets the finished tiles only. Measured with Toronto in Chrome
+/// (2026-12-31): 322,832 roads load in 8.3 s and take 2.5 GB in the browser, against 5.6 s and 2.3 GB for 183,247 roads.
+#[cfg(not(target_arch = "wasm32"))]
+pub const MAX_ROADS: usize = 400_000;
 
 /// A source of the style after the roads: the simple pieces (typed, written from the roads), a base-map layer (typed, audit R10) or a
 /// GeoJSON source as JSON (a caller's overlays, slots, decks).
