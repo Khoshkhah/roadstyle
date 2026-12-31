@@ -6,6 +6,10 @@ All notable changes to **roadstyle** are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+
+- **A street of many short roads stays on the map at low zoom.** Below the last zoom, the tiles left out each road under 1 px. In a network that is cut at each driveway (Portland, Oregon: 1 px at zoom 10 is 55 m, the middle road is 22 to 54 m), whole streets were gone or had large gaps. Now a road under 1 px stays when it goes from one pixel into the next, so the gaps are under 1 px.
+
 ## [0.31.1] - 2026-12-14
 
 ### Fixed

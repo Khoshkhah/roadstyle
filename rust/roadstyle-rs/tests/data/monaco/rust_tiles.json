@@ -67,15 +67,15 @@
     "z12": {
       "simple": {
         "tiles": 1,
-        "features": 1689,
-        "hash": "2a9ca0877b7d97e9"
+        "features": 2401,
+        "hash": "821de2c9b0c164ae"
       }
     },
     "z14": {
       "simple": {
         "tiles": 4,
-        "features": 6118,
-        "hash": "d3bbf8fee6efbb42"
+        "features": 6348,
+        "hash": "215dd19500e3c938"
       },
       "slots": {
         "tiles": 4,
@@ -86,8 +86,8 @@
     "z15": {
       "simple": {
         "tiles": 8,
-        "features": 17632,
-        "hash": "34a2e7ad2620a1bd"
+        "features": 18038,
+        "hash": "d8ef32ade5308f45"
       },
       "slots": {
         "tiles": 8,

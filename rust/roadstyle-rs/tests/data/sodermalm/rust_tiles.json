@@ -67,15 +67,15 @@
     "z12": {
       "simple": {
         "tiles": 3,
-        "features": 1936,
-        "hash": "b112067bd3aadb8b"
+        "features": 2005,
+        "hash": "f11bc0ff4ea5fd2d"
       }
     },
     "z14": {
       "simple": {
         "tiles": 7,
-        "features": 9823,
-        "hash": "d27a2fb52685258e"
+        "features": 9872,
+        "hash": "01c1d0c94e039845"
       },
       "slots": {
         "tiles": 7,

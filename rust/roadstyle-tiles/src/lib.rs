@@ -522,7 +522,7 @@ impl Tiles {
             }
         }
         if tiny {
-            drop_tiny(layer, &mut made);
+            drop_tiny(layer, &mut made, lo, hi);
         }
         let mut enc = Encoder::default();
         for (f, kind, geometry, _) in &made {
@@ -588,6 +588,28 @@ mod tests {
         assert!(pieces(0, 0, 0, &[(1, 0, false, SHORT), (1, 1, false, SHORT)]).is_empty());
         assert!(!pieces(0, 0, 0, &[(1, 1, false, LONG)]).is_empty());
         assert!(!pieces(3, 4, 3, &[(1, 1, false, [[10.0, 10.0], [10.1, 10.0]])]).is_empty(), "the last zoom keeps every piece");
+    }
+
+    #[test]
+    fn a_street_of_short_roads_has_no_gap_of_a_pixel() {
+        // 200 roads of 0.14 px, one after another: the kept ones cross from one pixel into the next, and most are left out
+        let at = |i: i64| 10.0 + i as f64 * 0.1;
+        let fs: Vec<_> = (0..200).map(|i| (i, 1, false, [[at(i), 10.0], [at(i + 1), 10.0]])).collect();
+        let kept: Vec<bool> = fs.iter().map(|f| !pieces(0, 0, 0, &[*f]).is_empty()).collect();
+        let px = 360.0 / 512.0;
+        let gap = kept.split(|k| *k).map(|g| g.len() as f64 * 0.1 / px).fold(0.0, f64::max);
+        let n = kept.iter().filter(|k| **k).count();
+        assert!(gap < 1.0 && (20..60).contains(&n), "gap {gap} px, {n} of 200 roads stay");
+    }
+
+    #[test]
+    fn both_directions_of_a_short_road_stay_and_a_short_road_in_the_buffer_goes() {
+        // 0.1 degrees over a pixel border (10.55 degrees is 15 px), there and back: each is one half of the street
+        let (there, back) = ([[10.5, 10.0], [10.6, 10.0]], [[10.6, 10.0], [10.5, 10.0]]);
+        let n = |fs: &[(i64, i64, bool, [[f64; 2]; 2])]| pieces(0, 0, 0, fs).len();
+        assert!(n(&[(1, 1, false, there), (2, 1, false, back)]) > n(&[(1, 1, false, there)]));
+        // in one pixel of the buffer of the tile 1/0/0 (0 to 0.35 degrees at zoom 1): nothing cuts it
+        assert!(pieces(1, 0, 0, &[(1, 1, false, [[0.1, 10.0], [0.2, 10.0]])]).is_empty());
     }
 
     #[test]
