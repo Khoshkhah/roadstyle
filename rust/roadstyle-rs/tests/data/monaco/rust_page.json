@@ -1,7 +1,7 @@
 {
   "page": {
-    "bytes": 3277435,
-    "sha16": "9ac600452948fbd5"
+    "bytes": 3277764,
+    "sha16": "9198e3e71ad123fe"
   },
   "warnings": [
     "base map 'voyager_nolabels' was removed; 'ofm_positron' is used instead",
